@@ -690,8 +690,21 @@ available.
 
 ## License
 
-scopeio is licensed under the GNU Affero General Public License version 3
-only, with an additional permission for EVAnalyzer (see `LICENSE`,
-`LICENSE-EXCEPTION`, `NOTICE`). Commercial licenses are available from the
-copyright holder. Contributions require the [Contributor License
-Agreement](CLA.md); see [CONTRIBUTING.md](CONTRIBUTING.md).
+scopeio is licensed under the [PolyForm Noncommercial License
+1.0.0](LICENSE). It is source-available, not open source in the OSI sense.
+
+- **Free:** research, teaching, personal study and any other noncommercial
+  use, including use by universities, public research organizations,
+  charities and government institutions, whatever their funding.
+- **Commercial use** (in a company, in a product or a paid service) needs a
+  commercial license from the copyright holder, Joachim Danmayr. Contact via
+  <https://github.com/evanalyzer/scopeio>.
+- **Open-source academic projects** (for example plugins for QuPath, Fiji /
+  ImageJ or CellProfiler) that want to integrate scopeio can ask for a free
+  agreement.
+
+Contributions require the [Contributor License Agreement](CLA.md), which
+lets the copyright holder license them under any terms; see
+[CONTRIBUTING.md](CONTRIBUTING.md). Versions up to 0.0.0-alpha.5 were
+published under AGPL-3.0-only with the EVAnalyzer exception and stay
+available under those terms.

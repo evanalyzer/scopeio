@@ -6,7 +6,7 @@ name = "scopeio-fuzz"
 version = "0.0.0"
 publish = false
 edition = "2024"
-license = "AGPL-3.0-only"
+license = "PolyForm-Noncommercial-1.0.0"
 
 [package.metadata]
 cargo-fuzz = true

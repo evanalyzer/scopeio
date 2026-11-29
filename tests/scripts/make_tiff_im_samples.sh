@@ -1,7 +1,7 @@
 #!/bin/sh
 # Copyright 2026 Joachim Danmayr.
-# Licensed under the AGPL-3.0-only with the EVAnalyzer exception.
-# See LICENSE and LICENSE-EXCEPTION.
+# Licensed under the PolyForm Noncommercial License 1.0.0.
+# See LICENSE and NOTICE; commercial licenses on request.
 #
 # Writes TIFF samples with ImageMagick (libtiff) as an independent writer,
 # mainly for codecs not produced by make_tiff_samples.py (JPEG, Zstandard).

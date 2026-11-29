@@ -5,15 +5,15 @@ pull request.
 
 ## Contributor License Agreement
 
-scopeio is licensed under AGPL-3.0-only with the EVAnalyzer exception and is
+scopeio is licensed under the PolyForm Noncommercial License 1.0.0 and is
 also offered under commercial licenses. Every contributor therefore has to
 accept the [Contributor License Agreement](CLA.md) once. You keep the
-copyright in your work; the CLA lets the maintainer license it under other
-terms too, and guarantees that it stays available as open source.
+copyright in your work; the CLA gives the maintainer the right to license it
+under any terms, including commercial licenses, without compensation.
 
 To accept, write this comment on your first pull request:
 
-> I have read the scopeio CLA (version 1.0) and I agree to it.
+> I have read the scopeio CLA (version 2.0) and I agree to it.
 
 Pull requests without this comment cannot be merged.
 

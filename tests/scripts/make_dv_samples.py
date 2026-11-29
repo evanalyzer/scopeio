@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright 2026 Joachim Danmayr.
-# Licensed under the AGPL-3.0-only with the EVAnalyzer exception.
-# See LICENSE and LICENSE-EXCEPTION.
+# Licensed under the PolyForm Noncommercial License 1.0.0.
+# See LICENSE and NOTICE; commercial licenses on request.
 """Writes small synthetic DeltaVision files.
 
 Layout from the Priism IVE header description (doc/deltavision-dv/): a

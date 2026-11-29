@@ -1,7 +1,7 @@
 #!/bin/sh
 # Copyright 2026 Joachim Danmayr.
-# Licensed under the AGPL-3.0-only with the EVAnalyzer exception.
-# See LICENSE and LICENSE-EXCEPTION.
+# Licensed under the PolyForm Noncommercial License 1.0.0.
+# See LICENSE and NOTICE; commercial licenses on request.
 #
 # Writes larger PNG, JPEG and JPEG 2000 images for the plain-image benchmark
 # into tests/reference/plain/ (not committed) and records the reference

@@ -17,10 +17,10 @@ allow = [
 ]
 confidence-threshold = 0.9
 
-# scopeio itself is AGPL-3.0-only with an exception; only dependencies are
+# scopeio itself is PolyForm-Noncommercial-1.0.0; only dependencies are
 # restricted.
 [[licenses.exceptions]]
-allow = ["AGPL-3.0-only"]
+allow = ["PolyForm-Noncommercial-1.0.0"]
 crate = "scopeio"
 
 [bans]

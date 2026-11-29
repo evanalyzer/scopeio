@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright 2026 Joachim Danmayr.
-# Licensed under the AGPL-3.0-only with the EVAnalyzer exception.
-# See LICENSE and LICENSE-EXCEPTION.
+# Licensed under the PolyForm Noncommercial License 1.0.0.
+# See LICENSE and NOTICE; commercial licenses on request.
 """Builds trimmed copies of the public Yokogawa CV7000 / CV8000 plates.
 
 The full plates are 4 to 150 GB. This keeps a few wells and fields: it

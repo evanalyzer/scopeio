@@ -1,7 +1,7 @@
 #!/bin/sh
 # Copyright 2026 Joachim Danmayr.
-# Licensed under the AGPL-3.0-only with the EVAnalyzer exception.
-# See LICENSE and LICENSE-EXCEPTION.
+# Licensed under the PolyForm Noncommercial License 1.0.0.
+# See LICENSE and NOTICE; commercial licenses on request.
 #
 # Regenerates the Bruker Prairie View references: CatalystNeuro test
 # recordings (GIN ophys_testing_data, fetched with tests/scripts/fetch_gin.py)

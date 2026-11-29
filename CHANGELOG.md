@@ -8,6 +8,12 @@ log.
 
 ### Changed
 
+- **License:** scopeio is now licensed under the PolyForm Noncommercial
+  License 1.0.0 (was AGPL-3.0-only with the EVAnalyzer exception, which is
+  removed). Noncommercial use, including by universities and public research
+  organizations, stays free; commercial use needs a commercial license from
+  the copyright holder. Versions up to 0.0.0-alpha.5 remain available under
+  AGPL. Contributor License Agreement version 2.0.
 - hayro-jpeg2000 0.5 (built without default features, dropping the `image`
   and `moxcms` dependencies): large JPEG 2000 images decode about 14 %
   faster, Aperio 33003 tiles about 12 %. The decoder now converts YCbCr

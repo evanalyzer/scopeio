@@ -11,8 +11,8 @@
 //!
 //! ## License
 //! Copyright 2026 Joachim Danmayr.
-//! Licensed under the **AGPL-3.0-only** with the EVAnalyzer exception.
-//! See LICENSE and LICENSE-EXCEPTION.
+//! Licensed under the **PolyForm Noncommercial License 1.0.0**.
+//! See LICENSE and NOTICE; commercial licenses on request.
 
 /// Seconds since 1970 of an ISO 8601 time `YYYY-MM-DDThh:mm:ss[.f][Z|±hh:mm]`.
 pub(super) fn iso_seconds(s: &str) -> Option<f64> {

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright 2026 Joachim Danmayr.
-# Licensed under the AGPL-3.0-only with the EVAnalyzer exception.
-# See LICENSE and LICENSE-EXCEPTION.
+# Licensed under the PolyForm Noncommercial License 1.0.0.
+# See LICENSE and NOTICE; commercial licenses on request.
 """Downloads files of the CatalystNeuro optical-physiology test data
 (https://gin.g-node.org/CatalystNeuro/ophys_testing_data) into
 tests/reference/gin-ophys/<same path>.

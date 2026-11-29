@@ -1,12 +1,12 @@
 # scopeio Contributor License Agreement
 
-Version 1.0, 2026-10-24
+Version 2.0, 2026-11-29
 
 Thank you for contributing to scopeio. This agreement explains the rights you
-grant when you submit a contribution. scopeio is published under the GNU
-Affero General Public License version 3 with the EVAnalyzer exception, and is
-also offered under commercial licenses. To keep that possible, the Maintainer
-needs permission to license your contribution under other terms as well.
+grant when you submit a contribution. scopeio is published under the PolyForm
+Noncommercial License 1.0.0 and is also offered under commercial licenses. To
+keep that possible, the Maintainer needs permission to license your
+contribution under any terms, now and in the future.
 
 You keep the copyright in your contribution. This agreement is a license, not
 a transfer of ownership.
@@ -37,8 +37,11 @@ publicly perform, distribute, and sublicense your Contributions and such
 derivative works.
 
 This license explicitly includes the right of the Maintainer to license your
-Contributions under any terms, including the GNU Affero General Public License,
-other open source licenses, and proprietary or commercial licenses.
+Contributions under any terms, including the PolyForm Noncommercial License,
+open source licenses, and proprietary or commercial licenses, to change the
+license of scopeio, and to keep any income from doing so. You are not owed
+any payment, royalty or other compensation for your Contributions or for
+their use.
 
 ## 3. Patent license
 
@@ -53,12 +56,13 @@ If You or your entity start patent litigation alleging that scopeio or a
 Contribution infringes a patent, the patent licenses granted to You under this
 section for scopeio end on the date that litigation is filed.
 
-## 4. Open source commitment
+## 4. Licensing decisions
 
-The Maintainer will keep every Contribution that is included in a released
-version of scopeio available to the public under the GNU Affero General Public
-License version 3 or another license approved by the Open Source Initiative,
-for as long as the Maintainer distributes that version.
+All decisions about how scopeio and the Contributions in it are licensed,
+including commercial licenses and their terms, belong to the Maintainer alone.
+Every released version of scopeio that includes your Contribution is available
+to you, like to everyone else, under the license that version is published
+under. You may keep using your own Contribution in any way you like.
 
 ## 5. Your representations
 
@@ -97,7 +101,7 @@ provide support for them.
 Accept this agreement by writing the following comment on your first pull
 request:
 
-> I have read the scopeio CLA (version 1.0) and I agree to it.
+> I have read the scopeio CLA (version 2.0) and I agree to it.
 
 The agreement then covers all your past and future Contributions to scopeio,
 until You notify the Maintainer in writing that it no longer applies to future

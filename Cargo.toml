@@ -4,8 +4,8 @@ version = "0.1.0"
 edition = "2024"
 authors = ["Joachim Danmayr"]
 description = "Fast, low-footprint reader for microscopy and whole-slide image formats (TIFF/OME-TIFF, OME-Zarr, CZI, ND2, LIF, VSI, SVS, NDPI, MRXS and more)"
-# AGPL-3.0-only with the EVAnalyzer exception (LICENSE-EXCEPTION).
-license = "AGPL-3.0-only"
+# PolyForm Noncommercial 1.0.0; commercial licenses from the copyright holder (NOTICE).
+license = "PolyForm-Noncommercial-1.0.0"
 repository = "https://github.com/evanalyzer/scopeio"
 documentation = "https://docs.rs/scopeio"
 readme = "README.md"
@@ -20,7 +20,6 @@ include = [
     "/README.md",
     "/CHANGELOG.md",
     "/LICENSE",
-    "/LICENSE-EXCEPTION",
     "/NOTICE",
     "/PROVENANCE.md",
     "/THIRD_PARTY_NOTICES.md",

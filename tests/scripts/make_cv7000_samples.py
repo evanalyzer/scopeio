@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright 2026 Joachim Danmayr.
-# Licensed under the AGPL-3.0-only with the EVAnalyzer exception.
-# See LICENSE and LICENSE-EXCEPTION.
+# Licensed under the PolyForm Noncommercial License 1.0.0.
+# See LICENSE and NOTICE; commercial licenses on request.
 """Writes a small synthetic Yokogawa CV7000 measurement.
 
 Layout from the public CV7000 / CV8000 plates (idr0088, idr0093,

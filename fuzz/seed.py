@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright 2026 Joachim Danmayr.
-# Licensed under the AGPL-3.0-only with the EVAnalyzer exception.
-# See LICENSE and LICENSE-EXCEPTION.
+# Licensed under the PolyForm Noncommercial License 1.0.0.
+# See LICENSE and NOTICE; commercial licenses on request.
 """Seeds fuzz/corpus/<target>/ with the small committed samples of
 tests/data. Folder formats (OME-Zarr) are packed in the entry format of
 `scopeio_fuzz::tree`: relative path, 0x00, u32 LE length, bytes.
