@@ -6,12 +6,16 @@
 # and a short fuzzing smoke run. The tests use the committed samples in
 # tests/data; reference rows of files under tests/reference (downloaded
 # locally, not committed) are skipped.
+#
+# A pushed version tag (e.g. 0.0.0-alpha.7, equal to the version in
+# Cargo.toml) runs the same checks and then publishes the crate to crates.io.
 
 name: CI
 
 on:
   push:
     branches: [main]
+    tags: ['[0-9]+.[0-9]+.[0-9]+*']
   pull_request:
   workflow_dispatch:
 
@@ -129,3 +133,24 @@ jobs:
         with:
           tool: cargo-llvm-cov
       - run: cargo llvm-cov --release --all-features --summary-only
+
+  publish:
+    # Only for a version tag, and only after every check passed. The token
+    # is the repository secret CRATES_IO_API_KEY.
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: [fmt, clippy, test, features, deny, fuzz]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Tag matches the crate version
+        # Bump the version in Cargo.toml, commit, then tag that commit.
+        run: |
+          version=$(cargo metadata --no-deps --format-version 1 | python3 -I -c 'import json, sys; print(next(p["version"] for p in json.load(sys.stdin)["packages"] if p["name"] == "scopeio"))')
+          if [ "$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::tag $GITHUB_REF_NAME does not match the version in Cargo.toml ($version)"
+            exit 1
+          fi
+      - run: cargo publish --locked
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CRATES_IO_API_KEY }}
