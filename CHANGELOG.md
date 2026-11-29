@@ -4,7 +4,7 @@ All notable changes to scopeio. Earlier history (TIFF core, OME-Zarr,
 whole-slide, vendor and HCS formats up to Zeiss Xradia XRM) is in the git
 log.
 
-## Unreleased
+## 0.1.0 - 2026-11-29
 
 ### Changed
 
@@ -12,7 +12,7 @@ log.
   License 1.0.0 (was AGPL-3.0-only with the EVAnalyzer exception, which is
   removed). Noncommercial use, including by universities and public research
   organizations, stays free; commercial use needs a commercial license from
-  the copyright holder. Versions up to 0.0.0-alpha.5 remain available under
+  the copyright holder. Versions up to 0.0.0-alpha.7 remain available under
   AGPL. Contributor License Agreement version 2.0.
 - hayro-jpeg2000 0.5 (built without default features, dropping the `image`
   and `moxcms` dependencies): large JPEG 2000 images decode about 14 %

@@ -705,6 +705,6 @@ scopeio is licensed under the [PolyForm Noncommercial License
 
 Contributions require the [Contributor License Agreement](CLA.md), which
 lets the copyright holder license them under any terms; see
-[CONTRIBUTING.md](CONTRIBUTING.md). Versions up to 0.0.0-alpha.5 were
+[CONTRIBUTING.md](CONTRIBUTING.md). Versions up to 0.0.0-alpha.7 were
 published under AGPL-3.0-only with the EVAnalyzer exception and stay
 available under those terms.
