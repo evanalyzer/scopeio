@@ -151,6 +151,7 @@ compared, "n/a" means the reader cannot open the format.
 | ScanImage TIFF | 18 | 1 ms | 5.5 MiB | 1840× / 28× | 6.0× / 2.2× | – |
 | Bruker Prairie View | 14 | 1 ms | 5.6 MiB | 1116× / 21× | 3.0× / 2.3× | – |
 | CEOS Panta Rhei | 6 | 1 ms | 5.6 MiB | n/a | n/a | – |
+| CAMECA NanoSIMS | 10 | 3 ms | 5.6 MiB | n/a | n/a | – |
 
 - Bio-Formats' large factors on small files are mostly JVM start-up (about
   8 s CPU and 550 MB per process); on whole-slide formats it needs 4–19×
@@ -200,6 +201,11 @@ compared, "n/a" means the reader cannot open the format.
   The one real sample (2048 x 2048 uint16, 8 MiB) reads in 6 ms CPU and
   13.8 MiB; RosettaSciIO 0.15.0 needs 14 ms for the read alone, plus 1.9 s
   CPU to import, and 72 MiB peak (`tests/expected/prz_rsciio_bench.md`).
+- CAMECA NanoSIMS: Bio-Formats and bioformats-rs cannot open the format.
+  The largest sample (8 masses x 30 frames of 256 x 256 uint32, 60 MiB)
+  reads in 10 ms CPU and 5.7 MiB; the `sims` package 2.0.2 needs 205 ms
+  for the read alone, plus 4.1 s CPU to import, and 437 MiB peak
+  (`tests/expected/nanosims_sims_bench.md`).
 - Peaks above the medians (up to a few GB) come from reading a whole
   gigapixel level into one output buffer, not from the reader itself.
 - scopeio rows re-measured 2026-11-20 (reference rows from their original
@@ -244,6 +250,7 @@ Per-file numbers: `tests/expected/*_bench.md`; how to regenerate them:
 | **Bitplane Imaris** | `.ims` | ✅ |
 | **Bruker MRI** | — |  |
 | **Burleigh** | — |  |
+| **CAMECA NanoSIMS** | `.im` | ✅ images (not spot, line-scan or grain-mode files) |
 | **Canon DNG** | `.cr2, .crw` |  |
 | **CellH5** | `.ch5` |  |
 | **CEOS Panta Rhei** | `.prz` | ✅ |
@@ -670,6 +677,28 @@ with scopeio's `electron_microscopy` (accelerating voltage, convergence
 semi-angle, nominal magnification, TEM mode, spot size and electrons per
 count at the used voltage; mode and magnification only for the observed
 `MAG` / `TEM*` mode strings).
+
+**CAMECA NanoSIMS.** `.im` image files of NanoSIMS 50 / 50L and IMS
+instruments, both byte orders (Unix and Windows acquisition software),
+16- and 32-bit counts. Each mass is a channel named by its label (`12C`,
+`12C 14N`, `SE` for the secondary electron detector) with its m/z
+(`ChannelMeta::mz`, the trolley mass; none for `SE`) and
+`mass_spectrometry` (technique SIMS, primary ion such as `Cs+` and its
+impact energy, source voltage minus sample potential, about 16 keV); the frames
+(successive scans, sputtering deeper; depth not calibrated) are time
+points. The pixel size is the raster divided by the width, the exposure
+of a channel its dwell time per pixel; acquisition date, stage position
+and user name are mapped, the mass (amu), trolley and counting time of
+every channel and the analysis duration are kept in the original
+metadata, as are the raw Faraday cup currents, E0P and E0W. The current
+unit and the secondary ion polarity are not identified, so
+`probe_current_na` and `polarity` stay empty. An aborted acquisition keeps its complete frames. Header-only
+files (grain-mode and line-scan setups, `data included` 0) are refused as
+unsupported variants; `.is` spot files, line scans and compressed
+(`.im.gz`) files are not read. No specification is published: the layout
+comes from own analysis of sample files, checked against the `sims`
+Python package as a black box (same pixels and metadata for all 7 test
+images).
 
 **NRRD.** Attached (`.nrrd`) and detached (`.nhdr`) headers with one data
 file; raw, gzip, ASCII and hex encodings, line / byte skip (also `-1`).

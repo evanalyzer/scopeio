@@ -1,0 +1,8 @@
+# Known differences for CAMECA NanoSIMS (.im). Bio-Formats and bioformats-rs cannot open the format.
+# The sims package (tool sims) is the reference reader. It matches pixels, shape, type and pixel size
+# (raster / width) of all 7 image samples; their metadata is compared in tests/nanosims.rs
+# (metadata_matches_sims). It does not open the minimal synthetic files in tests/data/nanosims/
+# ("No PolyList marker found in header"): they carry only the header fields scopeio reads, not the
+# further header blocks sims parses. They are checked against tests/data/nanosims/truth.tsv instead.
+# The grain-mode and line-scan samples and no_data.im hold no image data; both readers refuse them.
+file	tool	series	tolerance	reason

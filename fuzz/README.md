@@ -23,6 +23,7 @@ allocations above the limits are findings.
 | `amira` | AmiraMesh / Avizo |
 | `dcimg` | Hamamatsu DCIMG |
 | `prz` | CEOS Panta Rhei |
+| `nanosims` | CAMECA NanoSIMS `.im` |
 | `scanimage` | ScanImage TIFF |
 | `philips` | Philips TIFF |
 | `prairie` | Bruker Prairie View (folder tree, `rec.xml` opened) |
