@@ -28,6 +28,9 @@ pub struct ChannelMeta {
     /// are in [`PlaneMeta::exposure_s`](crate::PlaneMeta::exposure_s).
     pub exposure_s: Option<f64>,
     pub detector_gain: Option<f64>,
+    /// Mass-to-charge ratio of the ions imaged in this channel (mass
+    /// spectrometry imaging), in daltons per elementary charge.
+    pub mz: Option<f64>,
     pub detector_offset: Option<f64>,
     /// Detector binning as (x, y).
     pub binning: Option<(u16, u16)>,
