@@ -1,5 +1,6 @@
 # cargo-deny configuration: only licences that allow licensing scopeio
-# commercially; every feature is checked.
+# commercially; every feature and every workspace member (run with
+# `cargo deny --workspace check`, which CI does) is checked.
 [graph]
 all-features = true
 
@@ -22,6 +23,18 @@ confidence-threshold = 0.9
 [[licenses.exceptions]]
 allow = ["PolyForm-Noncommercial-1.0.0"]
 crate = "scopeio"
+
+# The Python bindings (bindings/python, not published to crates.io).
+[[licenses.exceptions]]
+allow = ["PolyForm-Noncommercial-1.0.0"]
+crate = "scopeio-py"
+
+# Build-script dependency of pyo3-build-config (Python bindings only); runs
+# at build time and is not linked into the extension module. Apache-2.0
+# with the permissive LLVM exception.
+[[licenses.exceptions]]
+allow = ["Apache-2.0 WITH LLVM-exception"]
+crate = "target-lexicon"
 
 [bans]
 multiple-versions = "warn"

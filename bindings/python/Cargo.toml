@@ -1,0 +1,29 @@
+# Copyright 2026 Joachim Danmayr.
+# Licensed under the PolyForm Noncommercial License 1.0.0.
+# See LICENSE and NOTICE; commercial licenses on request.
+#
+# Python bindings of scopeio (PyO3 + rust-numpy), built into wheels by
+# maturin (see pyproject.toml at the repository root). Not published to
+# crates.io.
+
+[package]
+name = "scopeio-py"
+version.workspace = true
+edition = "2024"
+authors = ["Joachim Danmayr"]
+description = "Python bindings of scopeio (the `scopeio` package on PyPI)"
+repository = "https://github.com/evanalyzer/scopeio"
+license = "PolyForm-Noncommercial-1.0.0"
+publish = false
+
+[lib]
+name = "_scopeio"
+crate-type = ["cdylib"]
+
+[dependencies]
+# One abi3 wheel per platform serves CPython 3.10 and later. maturin adds
+# `pyo3/extension-module` (pyproject.toml), so `cargo clippy` and
+# `cargo check` still link without it.
+pyo3 = { version = "0.30", features = ["abi3-py310"] }
+numpy = "0.30"
+scopeio = { path = "../.." }

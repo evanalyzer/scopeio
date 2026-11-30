@@ -31,6 +31,25 @@ let data: Vec<u16> = reader.read_region(&req)?.into_vec()?;
 Lengths are in nanometres and times in seconds throughout. Each format and
 each optional codec is a cargo feature; all are on by default.
 
+### Python
+
+```bash
+pip install scopeio
+```
+
+```python
+import scopeio
+
+with scopeio.open("image.ome.tif") as r:
+    s = r.series[0]
+    print(s.width, s.height, s.size_c, s.physical_size.x_nm)
+    x = r.read_region(0, 0, 512, 512, channels=[0, 1, 2], layout="chw")  # numpy (3, 512, 512)
+```
+
+Prebuilt wheels for Linux, macOS and Windows (CPython 3.10+); reads release
+the GIL, so threads can share one reader. Details:
+[bindings/python/README.md](bindings/python/README.md).
+
 ### Output options
 
 `OutputSpec::dtype` converts in the same pass as the read, without a native

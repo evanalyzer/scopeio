@@ -8,6 +8,17 @@ log.
 
 ### Added
 
+- Python bindings (`bindings/python`, package `scopeio` on PyPI): `open()`,
+  `probe()`, `supported_formats()` and a `Reader` with `read_region`,
+  `read_tile` and `read_associated` returning NumPy arrays (all layouts,
+  colour orders, channel/sample selections and dtype conversions of the
+  Rust API; optional `out=` buffer), read-only metadata classes with
+  `to_dict()`, and a `ScopeioError` exception hierarchy. Reads release the
+  GIL, so threads sharing one reader decode in parallel; readers can be
+  pickled. abi3 wheels (CPython 3.10+) for Linux x86_64/aarch64 (glibc and
+  musl), macOS x86_64/arm64 and Windows x64 are built in CI and published
+  to PyPI with each release tag. The crate and the bindings share the
+  version through `[workspace.package]`.
 - Mass spectrometry imaging settings: `SeriesMeta::mass_spectrometry` with
   the new `MassSpectrometryMeta` (technique, ion polarity, primary ion,
   primary energy, probe current, analyser), `MassSpectrometryTechnique`
