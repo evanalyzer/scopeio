@@ -38,6 +38,10 @@ cargo install bioformats --version 0.1.8 --locked --root tests/tools/bioformats-
 # RosettaSciIO 0.15.0 (GPL-3.0, Python), oracle for CEOS Panta Rhei and Gatan DM3 / DM4
 python3 -m venv tests/tools/rsciio
 tests/tools/rsciio/bin/pip install rosettasciio==0.15.0
+
+# sims 2.0.2 (Clear BSD, Python), oracle for CAMECA NanoSIMS (.im); its source is not read
+python3 -m venv tests/tools/sims
+tests/tools/sims/bin/pip install sims==2.0.2
 ```
 
 RosettaSciIO has no command-line tool: `scripts/oracle_rsciio.py FORMAT`
@@ -50,6 +54,17 @@ which rewrites `FORMAT.tsv` without the `rsciio` rows:
 ```sh
 tests/tools/rsciio/bin/python -I tests/scripts/oracle_rsciio.py prz tests/external/panta_rhei_01.prz tests/data/prz/*.prz
 tests/tools/rsciio/bin/python -I tests/scripts/oracle_rsciio.py gatan tests/data/gatan/*.dm* tests/reference/ome/Gatan/imagesc-36590/*.dm4
+```
+
+CAMECA NanoSIMS is read by neither Bio-Formats nor bioformats-rs; the `sims`
+package is its reference reader. `scripts/oracle_sims.py` calls its
+documented API (`sims.SIMS(path)`, `.data`, `.header`) in a separate
+process and adds `sims` rows to `expected/nanosims.tsv` plus header dumps
+in `reference/nanosims_sims/` (uncommitted; compared by
+`metadata_matches_sims` when present). Run it after `oracle.py nanosims`:
+
+```sh
+tests/tools/sims/bin/python -I tests/scripts/oracle_sims.py tests/reference/nanosims/*.im tests/data/nanosims/*.im
 ```
 
 ## Downloaded samples
@@ -77,6 +92,9 @@ D=DCIMG; python3 -I tests/scripts/fetch_ome.py $D/zenodo-14268554/ $D/zenodo-142
 # ScanImage and Bruker Prairie View: CatalystNeuro optical physiology test files (GIN; no licence
 # stated, contributors may publish them for software building on the formats: download only)
 python3 -I tests/scripts/fetch_gin.py imaging_datasets/ScanImage/ imaging_datasets/BrukerTif/
+# CAMECA NanoSIMS: test data of the sims package (data only, no stated licence: download only);
+# --large adds the three 26-63 MB stacks
+python3 -I tests/scripts/fetch_nanosims.py --large
 # AmiraMesh: OME samples (CC BY 4.0), three folders
 python3 -I tests/scripts/fetch_ome.py AmiraMesh/ignacio/ AmiraMesh/imagesc-50585/ AmiraMesh/zenodo-18337391/
 # Zenodo records (CC BY 4.0) with LSM files
@@ -142,6 +160,7 @@ python3 -I tests/scripts/make_scanimage_samples.py # ScanImage TIFF (all five me
 python3 -I tests/scripts/make_prairie_samples.py  # Bruker Prairie View recordings
 python3 -I tests/scripts/make_klb_samples.py      # Keller Lab Block
 python3 -I tests/scripts/make_prz_samples.py      # CEOS Panta Rhei (.prz)
+python3 -I tests/scripts/make_nanosims_samples.py # CAMECA NanoSIMS (.im)
 python3 -I tests/scripts/make_avi_samples.py      # AVI (--bench DIR: large benchmark files)
 python3 -I tests/scripts/make_mrxs_samples.py   # needs ImageMagick
 python3 -I tests/scripts/make_lsm_samples.py

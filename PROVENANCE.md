@@ -886,6 +886,72 @@ as black-box command-line tools to produce reference output
   opens the file (Bio-Formats: unknown format).
 - Synthetic files written by `tests/scripts/make_prz_samples.py`.
 
+## CAMECA NanoSIMS (`src/formats/nanosims.rs`)
+
+No public specification of the `.im` format was found (CAMECA publishes
+none; the OpenMIMS and ImViewer user manuals describe what is measured,
+not the file layout). The reader is clean-room, from:
+
+- Own reverse engineering of 10 sample files: the test data of the `sims`
+  Python package (`tests/files` of github.com/zanpeeters/sims), downloaded
+  by `tests/scripts/fetch_nanosims.py` and not committed (no separate data
+  licence). Only these data files were fetched; the package source was
+  not downloaded or read. Derived from hex dumps and arithmetic:
+  - byte order: the one in which the file type (int32 at 4) is small;
+    file versions 5, 9, 11 (big endian, Unix) and 4108 (little endian,
+    Windows);
+  - header size at 8; the last 84 bytes of the header are the image
+    description (int32 84, int16 type / width / height / bytes per sample
+    / masses / frames, int32 raster, file name): header size plus
+    width x height x bytes x masses x frames equals the file size of all
+    7 image files exactly; the 3 grain-mode / line-scan files end at the
+    header (data-included flag at 16 is 0);
+  - frame-major sample order: block means repeat with the mass count as
+    period; the samples use the header byte order (the other order gives
+    implausible maxima);
+  - mass table: count at 408, then 10 (versions <= 11) or 60 (4108)
+    pointer words (memory addresses), then 192-byte records with the mass
+    (f64 at +8, e.g. 12.004 for 12C, 15.999 for 16O) and the label (+64).
+    The record order is the data order: block-mean ratios equal natural
+    isotope abundances (17O/16O 0.0004, 18O/16O 0.002, 12C15N/12C14N
+    0.0037);
+  - frame counting time (f64 at +32 of a record) and analysis duration
+    (int32 at 140): duration = frames x counting time plus overhead;
+    frames at 144; trolley index at +0; an empty record at trolley 8 is
+    labelled `SE` in a re-saved copy of the same acquisition;
+  - date and time strings at 92 and 108, analysis type at 28, user name
+    at 60, raster in nm (20000 for a 256-pixel field, 78 nm pixels);
+  - primary beam block: its name `Anal_param_nano` stands exactly 20028
+    bytes before the end of the header in all 7 files (versions 5 to
+    4108, headers of 24992 to 27400 bytes). The values `sims` reports
+    were searched as bytes and sit at the same block offsets in every
+    file: analysis version +16, source text +288, currents +296 / +300,
+    E0P +472, caesium voltage +516 (garbage in analysis version 1, where
+    `sims` reports none), E0W +840. The impact energy is derived as source
+    voltage minus sample potential E0W (8 kV - (-8 kV) = 16 keV, the
+    NanoSIMS Cs+ impact energy). Not identified: the current unit (no
+    reference value) and the ion polarity (`sims` reports `+` for every
+    file although the detected ions, e.g. CN-, are negative).
+- The `sims` package 2.0.2 (Clear BSD; github.com/zanpeeters/sims) run as
+  a black box only: installed in the uncommitted `tests/tools/sims`,
+  called in a separate process through its documented API (`sims.SIMS`,
+  `.data`, `.header`; README) by `tests/scripts/oracle_sims.py`. Its
+  source code was not read. Its output confirmed every field above (all
+  7 image files match in pixels, shape, type, raster, labels, masses,
+  counting times, date, user, stage and durations) and named three fields
+  not identified before: stage x / y / z (µm) at 20 / 24 / 76. Its README
+  shows `SE` for the trolley-8 record. Only its outputs are committed
+  (`tests/expected/nanosims.tsv` rows `sims`); its metadata dumps of the
+  real samples stay in the uncommitted `tests/reference/nanosims_sims/`.
+  No code of it is used, so no third-party notice is needed.
+- Bio-Formats 8.5.0 and bioformats-rs 0.1.8 run as black boxes (see
+  `tests/expected/nanosims.tsv`).
+- Not used: OpenMIMS, LANS, the MATLAB `.im` reader gist and any other
+  reader source (licences unclear or copyleft).
+- Synthetic files written by `tests/scripts/make_nanosims_samples.py`
+  from the layout above (non-square, both byte orders, 16 and 32 bits,
+  an aborted acquisition, a header-only file).
+
 ## Blosc (`src/codecs/blosc.rs`)
 
 - c-blosc1 `README_CHUNK_FORMAT.rst` (`doc/codecs/blosc/`). Observed on

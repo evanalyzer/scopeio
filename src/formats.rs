@@ -62,6 +62,8 @@ mod micromanager;
 mod mrc;
 #[cfg(feature = "mrxs")]
 mod mrxs;
+#[cfg(feature = "nanosims")]
+mod nanosims;
 #[cfg(feature = "stk")]
 mod nd;
 #[cfg(feature = "nd2")]
@@ -104,7 +106,7 @@ mod scn;
 mod sdt;
 #[cfg(feature = "tiff")]
 mod slide;
-#[cfg(any(feature = "ics", feature = "nrrd", feature = "amira", feature = "prz"))]
+#[cfg(any(feature = "ics", feature = "nrrd", feature = "amira", feature = "prz", feature = "nanosims"))]
 mod strided;
 #[cfg(feature = "svs")]
 mod svs;
@@ -218,6 +220,8 @@ static SUPPORTED: &[FormatInfo] = &[
     incell::FORMAT,
     #[cfg(feature = "dv")]
     dv::FORMAT,
+    #[cfg(feature = "nanosims")]
+    nanosims::FORMAT,
     #[cfg(feature = "mrc")]
     mrc::FORMAT,
     #[cfg(feature = "ics")]
@@ -419,6 +423,10 @@ pub fn probe(path: &Path) -> Result<Option<FormatId>> {
     if dv::matches(&head) {
         return Ok(Some(FormatId::DeltaVision));
     }
+    #[cfg(feature = "nanosims")]
+    if nanosims::matches(path, &head) {
+        return Ok(Some(FormatId::Nanosims));
+    }
     #[cfg(feature = "gatan")]
     if gatan::matches(path, &head) {
         return Ok(Some(FormatId::Gatan));
@@ -511,6 +519,8 @@ pub fn open_with(path: &Path, opts: &OpenOptions) -> Result<Arc<dyn ImageReader>
         Some(FormatId::Nd) => Ok(Arc::new(Reader(nd::Nd::open(path, opts)?))),
         #[cfg(feature = "dv")]
         Some(FormatId::DeltaVision) => Ok(Arc::new(Reader(dv::Dv::open(path)?))),
+        #[cfg(feature = "nanosims")]
+        Some(FormatId::Nanosims) => Ok(Arc::new(Reader(nanosims::Nanosims::open(path)?))),
         #[cfg(feature = "flex")]
         Some(FormatId::Flex) => Ok(Arc::new(Reader(flex::Flex::open(path)?))),
         #[cfg(feature = "cv7000")]

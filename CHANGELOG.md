@@ -4,6 +4,38 @@ All notable changes to scopeio. Earlier history (TIFF core, OME-Zarr,
 whole-slide, vendor and HCS formats up to Zeiss Xradia XRM) is in the git
 log.
 
+## Unreleased
+
+### Added
+
+- Python bindings (`bindings/python`, package `scopeio` on PyPI): `open()`,
+  `probe()`, `supported_formats()` and a `Reader` with `read_region`,
+  `read_tile` and `read_associated` returning NumPy arrays (all layouts,
+  colour orders, channel/sample selections and dtype conversions of the
+  Rust API; optional `out=` buffer), read-only metadata classes with
+  `to_dict()`, and a `ScopeioError` exception hierarchy. Reads release the
+  GIL, so threads sharing one reader decode in parallel; readers can be
+  pickled. abi3 wheels (CPython 3.10+) for Linux x86_64/aarch64 (glibc and
+  musl), macOS x86_64/arm64 and Windows x64 are built in CI and published
+  to PyPI with each release tag. The crate and the bindings share the
+  version through `[workspace.package]`.
+- Mass spectrometry imaging settings: `SeriesMeta::mass_spectrometry` with
+  the new `MassSpectrometryMeta` (technique, ion polarity, primary ion,
+  primary energy, probe current, analyser), `MassSpectrometryTechnique`
+  (SIMS, MALDI, LA-ICP-MS) and `Polarity`; `ChannelMeta::mz` holds the
+  mass-to-charge ratio of a channel. Filled by the NanoSIMS reader:
+  technique, m/z per channel, primary ion and its impact energy (the
+  current unit and the ion polarity are not identified yet).
+- CAMECA NanoSIMS reader (`nanosims`): `.im` image files (NanoSIMS 50 /
+  50L, IMS), both byte orders, 16- and 32-bit counts; masses as channels
+  (labels, `SE` detector, m/z), frames as time points, pixel size from the
+  raster, dwell time as exposure, acquisition date, stage position and
+  user; mass, trolley and counting time per channel in the original
+  metadata. Clean-room from own analysis of sample files; checked against
+  the `sims` Python package as a black box (new oracle
+  `tests/scripts/oracle_sims.py`, samples via
+  `tests/scripts/fetch_nanosims.py`). Fuzz target `nanosims`.
+
 ## 0.1.0 - 2026-11-29
 
 ### Changed

@@ -116,6 +116,8 @@ pub enum FormatId {
     Prairie,
     /// CEOS Panta Rhei electron microscopy image (`.prz`, ZIP of NumPy arrays).
     PantaRhei,
+    /// CAMECA NanoSIMS / IMS secondary ion image (`.im`).
+    Nanosims,
 }
 
 /// Identification of the reader that produced the data, for

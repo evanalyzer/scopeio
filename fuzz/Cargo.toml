@@ -146,3 +146,10 @@ path = "fuzz_targets/prz.rs"
 test = false
 doc = false
 bench = false
+
+[[bin]]
+name = "nanosims"
+path = "fuzz_targets/nanosims.rs"
+test = false
+doc = false
+bench = false

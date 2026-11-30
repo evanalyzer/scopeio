@@ -9,8 +9,8 @@
 //! See LICENSE and NOTICE; commercial licenses on request.
 
 use crate::{
-    ChannelMeta, ElectronMicroscopyMeta, EnvironmentMeta, Error, ExperimenterMeta, MicroscopeMeta, ObjectiveMeta, PixelType, Plane, Position, Region,
-    Result, Roi,
+    ChannelMeta, ElectronMicroscopyMeta, EnvironmentMeta, Error, ExperimenterMeta, MassSpectrometryMeta, MicroscopeMeta, ObjectiveMeta, PixelType,
+    Plane, Position, Region, Result, Roi,
 };
 
 /// Physical size of one pixel (x, y) and the z-step, in nanometres.
@@ -95,6 +95,8 @@ pub struct SeriesMeta {
     pub experimenter: Option<ExperimenterMeta>,
     /// Electron microscope settings (TEM / STEM formats).
     pub electron_microscopy: Option<ElectronMicroscopyMeta>,
+    /// Mass spectrometry imaging settings (SIMS, MALDI, LA-ICP-MS formats).
+    pub mass_spectrometry: Option<MassSpectrometryMeta>,
     /// Name of the project the series belongs to.
     pub project: Option<String>,
     /// Name of the dataset the series belongs to.

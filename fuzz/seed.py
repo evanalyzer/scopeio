@@ -35,6 +35,7 @@ FILES = {
     "amira": (".am",),
     "dcimg": (".dcimg",),
     "prz": (".prz",),
+    "nanosims": (".im",),
 }
 # Target -> folders of tests/data whose files seed it (TIFF flavours that
 # the suffixes above would give the plain TIFF target).
