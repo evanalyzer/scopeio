@@ -285,7 +285,7 @@ Per-file numbers: `tests/expected/*_bench.md`; how to regenerate them:
 | **Improvision Openlab Raw** | — |  |
 | **Improvision TIFF** | `.tif` |  |
 | **Imspector OBF** | `.obf, .msr` | ✅ (MSR only with OBF header) |
-| **InCell 1000/2000** | `.xdce, .tif` | ✅ |
+| **InCell 1000/2000** | `.xdce, .tif` | ✅ (also IN Carta / MetaXpress 6.7 `.xdce`) |
 | **InCell 3000** | `.frm` |  |
 | **INR** | — |  |
 | **Inveon** | `.hdr` |  |
@@ -485,7 +485,11 @@ undocumented; more samples are needed to read it reliably.
 channels; plate rows, columns and wells are in `plates()`. A wave imaged in
 2-D within a z stack serves its plane at every z, as Bio-Formats does.
 Older `.xdce` files that list no images (`number="0"`) are read from the
-image file names.
+image file names. MetaXpress 6.7 writes `.xdce` files in the IN Carta layout
+(`t1_A01_s1_w1_z1.tif`), which Bio-Formats 8.5 does not open and
+bioformats-rs reads as one plane. The Z projection is a separate `.xdce`
+file in the `<plate>_Projection` folder. Channels are named after their
+filters, and the exposure is read per image.
 
 **Becker & Hickl SDT.** Each data block is a series of the image size
 with the TCSPC time bins as T (time increment = bin width), as Bio-Formats

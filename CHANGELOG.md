@@ -25,6 +25,14 @@ log.
   `tests/scripts/oracle_sims.py`, samples via
   `tests/scripts/fetch_nanosims.py`). Fuzz target `nanosims`.
 
+### Fixed
+
+- IN Cell reader, MetaXpress 6.7 `.xdce` files (IN Carta layout): channels
+  were unnamed and are now named after their filters. The exposure is now
+  read per image, and MetaXpress's `time="14" unit=".89"` as 14.89 ms (was
+  14 ms). Pixel reading was already correct and is now tested plane by plane
+  against the TIFF files of Zenodo record 24465906.
+
 ## 0.1.0 - 2026-11-29
 
 ### Changed
