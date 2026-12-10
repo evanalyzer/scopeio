@@ -45,7 +45,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("{}: series {series} level {level}, {}x{} px, region {w}x{h} at ({x}, {y})", reader.format().name, lv.size_x, lv.size_y);
 
     // Samples as f32, then stretched to 0..255 over the region's range.
-    let req = RegionRequest::region(x, y, w, h).series(series).level(level).plane(Plane::new(c, z, t)).f32();
+    let req = RegionRequest::region(x, y, w, h).series(series).level(level).at_plane(Plane::new(c, z, t)).f32();
     let image = reader.read_region(&req)?;
     let channels = image.channels as usize;
     let samples: Vec<f32> = image.into_vec()?;

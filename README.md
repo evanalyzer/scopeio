@@ -35,9 +35,11 @@ fn main() -> scopeio::Result<()> {
 
 `RegionRequest::region(x, y, w, h)` starts at series 0, level 0, z 0, t 0,
 all channels and default output; chained setters (`.series()`, `.level()`,
-`.z()`, `.t()`, `.plane()`, `.channel()`, `.channels()`, `.samples()`,
-`.hwc()` / `.chw()`, `.bgr()`, `.f32()`, `.f32_normalized()`, `.dtype()`,
-`.keep_alpha()`, `.output()`) change one part each. The public fields and
+`.z()`, `.t()`, `.plane()`, `.at_plane()`, `.channel()`, `.channels()`,
+`.samples()`, `.hwc()` / `.chw()`, `.bgr()`, `.f32()`, `.f32_normalized()`,
+`.dtype()`, `.keep_alpha()`, `.output()`) change one part each, so their
+order does not matter; only `.at_plane(p)` touches two parts (z and t, and
+channel `p.c` alone in place of the channel selection). The public fields and
 `RegionRequest::new` work as before; `TileRequest::tile(tx, ty)` and
 `OutputSpec::default()` take the same setters.
 

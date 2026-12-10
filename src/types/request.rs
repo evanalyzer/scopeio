@@ -201,10 +201,22 @@ macro_rules! request_setters {
             self
         }
 
-        /// Sets z and t from `plane` and selects its channel `plane.c`
-        /// alone, as [`ChannelSelect::Channel`].
+        /// Sets z and t from `plane`. Leaves the channel selection alone:
+        /// `plane.c` is ignored, so the call order relative to
+        /// [`all_channels`](Self::all_channels), [`channel`](Self::channel)
+        /// and the like does not matter. Use [`at_plane`](Self::at_plane)
+        /// to read channel `plane.c` alone.
         #[must_use]
         pub fn plane(mut self, plane: Plane) -> Self {
+            (self.z, self.t) = (plane.z, plane.t);
+            self
+        }
+
+        /// Sets z and t from `plane` and selects its channel `plane.c`
+        /// alone ([`ChannelSelect::Channel`]), replacing any earlier channel
+        /// selection: exactly the plane `plane` addresses.
+        #[must_use]
+        pub fn at_plane(mut self, plane: Plane) -> Self {
             (self.z, self.t, self.channels) = (plane.z, plane.t, ChannelSelect::Channel(plane.c));
             self
         }
@@ -311,8 +323,8 @@ macro_rules! request_setters {
 ///
 /// A plane is addressed by `z`, `t` and the channel part of `channels`:
 /// [`Plane`]`{ c, z, t }` corresponds to `z`, `t` and
-/// [`ChannelSelect::Channel`]`(c)`, which [`plane`](Self::plane) sets in one
-/// call. Other selections read several channels (or samples) of the same z
+/// [`ChannelSelect::Channel`]`(c)`, which [`at_plane`](Self::at_plane) sets in
+/// one call ([`plane`](Self::plane) sets only z and t). Other selections read several channels (or samples) of the same z
 /// and t.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct TileRequest {
@@ -332,8 +344,8 @@ pub struct TileRequest {
 ///
 /// A plane is addressed by `z`, `t` and the channel part of `channels`:
 /// [`Plane`]`{ c, z, t }` corresponds to `z`, `t` and
-/// [`ChannelSelect::Channel`]`(c)`, which [`plane`](Self::plane) sets in one
-/// call. Other selections read several channels (or samples) of the same z
+/// [`ChannelSelect::Channel`]`(c)`, which [`at_plane`](Self::at_plane) sets in
+/// one call ([`plane`](Self::plane) sets only z and t). Other selections read several channels (or samples) of the same z
 /// and t.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct RegionRequest {
@@ -411,11 +423,31 @@ mod tests {
     }
 
     #[test]
-    fn plane_sets_z_t_and_one_channel() {
-        let req = RegionRequest::region(0, 0, 1, 1).plane(Plane::new(2, 3, 4));
+    fn plane_sets_only_z_and_t_in_any_order() {
+        let p = Plane::new(2, 3, 4);
+        let before = RegionRequest::region(0, 0, 1, 1).all_channels().plane(p);
+        let after = RegionRequest::region(0, 0, 1, 1).plane(p).all_channels();
+        assert_eq!(before, after);
+        assert_eq!((before.z, before.t, before.channels), (3, 4, ChannelSelect::All));
+        let before = TileRequest::tile(1, 2).all_channels().plane(p).level(1);
+        let after = TileRequest::tile(1, 2).plane(p).all_channels().level(1);
+        assert_eq!(before, after);
+        assert_eq!((after.tile_x, after.tile_y, after.level, after.z, after.t, after.channels), (1, 2, 1, 3, 4, ChannelSelect::All));
+        // An earlier selection other than the default is kept too.
+        assert_eq!(RegionRequest::region(0, 0, 1, 1).channels([0, 1]).plane(p).channels, ChannelSelect::Channels(vec![0, 1]));
+    }
+
+    #[test]
+    fn at_plane_selects_one_channel_and_replaces_earlier_selection() {
+        let p = Plane::new(2, 3, 4);
+        let req = RegionRequest::region(0, 0, 1, 1).all_channels().at_plane(p);
         assert_eq!((req.z, req.t, req.channels), (3, 4, ChannelSelect::Channel(2)));
-        let tile = TileRequest::tile(1, 2).plane(Plane::new(2, 3, 4)).all_channels().level(1);
-        assert_eq!((tile.tile_x, tile.tile_y, tile.level, tile.z, tile.t, tile.channels), (1, 2, 1, 3, 4, ChannelSelect::All));
+        let req = RegionRequest::region(0, 0, 1, 1).samples(0, [0, 2]).at_plane(p);
+        assert_eq!(req.channels, ChannelSelect::Channel(2));
+        let tile = TileRequest::tile(1, 2).channels([0, 1]).at_plane(p);
+        assert_eq!((tile.z, tile.t, tile.channels), (3, 4, ChannelSelect::Channel(2)));
+        // A later selection still wins over at_plane.
+        assert_eq!(TileRequest::tile(1, 2).at_plane(p).all_channels().channels, ChannelSelect::All);
     }
 
     #[test]

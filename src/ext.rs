@@ -45,7 +45,7 @@ pub trait ImageReaderExt: ImageReader {
     /// Same as [`ImageReader::read_region`].
     fn read_plane(&self, series: usize, level: usize, plane: Plane) -> Result<ImageBuf> {
         let l = self.series_meta(series)?.level(level)?;
-        self.read_region(&RegionRequest::region(0, 0, l.size_x, l.size_y).series(series).level(level).plane(plane))
+        self.read_region(&RegionRequest::region(0, 0, l.size_x, l.size_y).series(series).level(level).at_plane(plane))
     }
 
     /// An overview image of `series` (all channels, z 0, t 0, default

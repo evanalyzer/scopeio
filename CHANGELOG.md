@@ -28,11 +28,16 @@ log.
   image 4). Same decoding path and output as `Channels(0..size_c)`.
 - Builder-style requests: `RegionRequest::region(x, y, w, h)` and
   `TileRequest::tile(tx, ty)` with chained by-value setters (`series`,
-  `level`, `z`, `t`, `plane`, `channel`, `channels`, `samples`,
+  `level`, `z`, `t`, `plane`, `at_plane`, `channel`, `channels`, `samples`,
   `all_channels`, `output`, `layout`, `hwc`, `chw`, `color_order`, `bgr`,
   `dtype`, `f32`, `f32_normalized`, `keep_alpha`); the output setters also
   on `OutputSpec` (`OutputSpec::default().chw().f32_normalized()`). The
-  public fields and `RegionRequest::new` are unchanged.
+  public fields and `RegionRequest::new` are unchanged. `plane(p)` sets
+  only z and t and leaves the channel selection alone, so
+  `.all_channels().plane(p)` and `.plane(p).all_channels()` give the same
+  request; `at_plane(p)` sets z and t and selects channel `p.c` alone,
+  replacing any earlier selection. (Changed during this release cycle,
+  where `plane` also selected `p.c`; not a change against 0.1.0.)
 - `Region::from_level0(region, &LevelMeta)` and
   `Region::to_level0(&LevelMeta)` convert between level-0 pixels and
   pixels of a pyramid level, using `downsample` and rounding outward so
