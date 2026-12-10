@@ -6,6 +6,8 @@ log.
 
 ## Unreleased
 
+## 0.2.0 - 2026-12-10
+
 ### Breaking changes
 
 - `ChannelSelect::default()` is now the new `ChannelSelect::All` (was
@@ -97,18 +99,25 @@ log.
 
 ### Fixed
 
-- serde_json 1.0.157 (minimum raised from 1): crafted JSON metadata
-  (OME-Zarr `.zattrs` / `.zarray` / `zarr.json`, Micro-Manager, ScanImage,
-  Panta Rhei) could bypass serde_json's nesting limit through a
-  `"$serde_json::private::RawValue"` key and overflow the stack, aborting
-  the process (RUSTSEC-2026-0650). The other advisories fixed by this
-  release (RUSTSEC-2026-0649, RawValue from a Map; RUSTSEC-2026-0659,
-  bool map keys) do not affect scopeio, which parses into `Value` only.
 - IN Cell reader, MetaXpress 6.7 `.xdce` files (IN Carta layout): channels
   were unnamed and are now named after their filters. The exposure is now
   read per image, and MetaXpress's `time="14" unit=".89"` as 14.89 ms (was
   14 ms). Pixel reading was already correct and is now tested plane by plane
   against the TIFF files of Zenodo record 24465906.
+
+### Security
+
+- **Upgrade from 0.1.0 if you open files from untrusted sources.** In
+  0.1.0, a crafted file could crash the whole process with a stack
+  overflow while its JSON metadata was parsed: OME-Zarr (`.zattrs`,
+  `.zarray`, `zarr.json`), Micro-Manager, ScanImage and Panta Rhei files.
+  A `"$serde_json::private::RawValue"` key bypassed serde_json's nesting
+  limit (RUSTSEC-2026-0650). The abort cannot be caught with
+  `catch_unwind`. 0.2.0 requires serde_json 1.0.157 (was any 1.x), which
+  fixes it; with 0.1.0, `cargo update -p serde_json` to 1.0.157 or later
+  closes the hole too. The other advisories of that serde_json release
+  (RUSTSEC-2026-0649, RawValue from a Map; RUSTSEC-2026-0659, bool map
+  keys) do not affect scopeio, which parses into `Value` only.
 
 ## 0.1.0 - 2026-11-29
 

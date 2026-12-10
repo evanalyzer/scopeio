@@ -193,7 +193,7 @@ With the optional `ndarray` feature (off by default),
 copying; `scopeio::ndarray` re-exports the matching ndarray version:
 
 ```toml
-scopeio = { version = "0.1", features = ["ndarray"] }
+scopeio = { version = "0.2", features = ["ndarray"] }
 ```
 
 ```rust,no_run
