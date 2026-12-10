@@ -33,6 +33,19 @@
 //! # Ok::<(), scopeio::Error>(())
 //! ```
 //!
+//! ## Index types
+//! One scheme throughout the public API:
+//!
+//! | Type | Used for |
+//! |---|---|
+//! | `usize` | series and level indexes, counts and strides of memory |
+//! | `u32` | channel, z and t ([`Plane`]), tile indexes, channel counts |
+//! | `u64` | pixel coordinates and sizes ([`Region`], level sizes) |
+//! | `u8` | samples of a pixel (at most 4) and significant bits |
+//!
+//! Native tile sizes ([`LevelMeta::tile`]) are `u32` as stored by the
+//! formats; [`LevelMeta::tile_size`] returns them as `u64`.
+//!
 //! ## Units
 //! All metadata uses fixed units: lengths and wavelengths in nanometres,
 //! times in seconds. Field names carry the unit (`_nm`, `_s`).

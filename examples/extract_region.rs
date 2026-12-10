@@ -29,10 +29,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         args.drain(i..(i + 2).min(args.len()));
         value
     };
-    let number = |v: Option<String>| -> Result<u64, Box<dyn std::error::Error>> { Ok(v.as_deref().unwrap_or("0").parse()?) };
-    let series = number(option("--series"))? as usize;
-    let level = number(option("--level"))? as usize;
-    let (c, z, t) = (number(option("--c"))? as u32, number(option("--z"))? as u32, number(option("--t"))? as u32);
+    let series: usize = number(option("--series"))?;
+    let level: usize = number(option("--level"))?;
+    let (c, z, t): (u32, u32, u32) = (number(option("--c"))?, number(option("--z"))?, number(option("--t"))?);
     let out = option("--out");
     let [path, x, y, w, h] = &args[..] else {
         return Err("usage: extract_region <file> <x> <y> <width> <height> [--series N] [--level L] [--c C] [--z Z] [--t T] [--out FILE]".into());
@@ -71,4 +70,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     file.flush()?;
     println!("samples {lo} .. {hi} -> {out}");
     Ok(())
+}
+
+/// Parses an option value as `T`, 0 if the option is missing.
+fn number<T: std::str::FromStr>(v: Option<String>) -> Result<T, Box<dyn std::error::Error>>
+where
+    T::Err: std::error::Error + 'static,
+{
+    Ok(v.as_deref().unwrap_or("0").parse()?)
 }

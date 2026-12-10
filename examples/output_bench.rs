@@ -70,8 +70,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         "rgb-3-sample-reads" => {
             req.output = OutputSpec { layout: Layout::Chw, ..Default::default() };
             let mut out = vec![0u8; 3 * plane];
-            for (s, chunk) in out.chunks_exact_mut(plane).enumerate() {
-                req.channels = ChannelSelect::Sample { channel: 0, sample: s as u8 };
+            for (sample, chunk) in (0u8..).zip(out.chunks_exact_mut(plane)) {
+                req.channels = ChannelSelect::Sample { channel: 0, sample };
                 reader.read_region_into(&req, PixelViewMut::contiguous(chunk, w, h, 1, Layout::Chw))?;
             }
             read_s = start.elapsed().as_secs_f64();

@@ -308,6 +308,12 @@ macro_rules! request_setters {
 }
 
 /// Request for one native tile.
+///
+/// A plane is addressed by `z`, `t` and the channel part of `channels`:
+/// [`Plane`]`{ c, z, t }` corresponds to `z`, `t` and
+/// [`ChannelSelect::Channel`]`(c)`, which [`plane`](Self::plane) sets in one
+/// call. Other selections read several channels (or samples) of the same z
+/// and t.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct TileRequest {
     pub series: usize,
@@ -323,6 +329,12 @@ pub struct TileRequest {
 /// Request for any region of one plane.
 ///
 /// `region` is in pixels of `level`, not of level 0.
+///
+/// A plane is addressed by `z`, `t` and the channel part of `channels`:
+/// [`Plane`]`{ c, z, t }` corresponds to `z`, `t` and
+/// [`ChannelSelect::Channel`]`(c)`, which [`plane`](Self::plane) sets in one
+/// call. Other selections read several channels (or samples) of the same z
+/// and t.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct RegionRequest {
     pub series: usize,

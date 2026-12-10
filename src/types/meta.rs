@@ -29,6 +29,8 @@ pub struct LevelMeta {
     pub size_x: u64,
     pub size_y: u64,
     /// Native tile size; `None` if untiled (the whole plane is one tile).
+    /// `u32` as every format stores it; [`LevelMeta::tile_size`] gives the
+    /// `u64` pixel size.
     pub tile: Option<(u32, u32)>,
     /// Downsample factor relative to level 0 (1.0 for level 0).
     pub downsample: f64,

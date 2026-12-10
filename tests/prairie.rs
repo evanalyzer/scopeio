@@ -42,9 +42,9 @@ fn synthetic_recordings_match_truth() {
         let missing: Option<u32> = t["missing_t"].parse().ok();
         for tt in 0..m.size_t {
             for z in 0..m.size_z {
-                for (c, &number) in channels.iter().enumerate() {
+                for (c, &number) in (0u32..).zip(&channels) {
                     let want = if Some(tt) == missing { 0 } else { 1000 * tt as u16 + 10 * z as u16 + number };
-                    let got = plane(r.as_ref(), Plane::new(c as u32, z, tt));
+                    let got = plane(r.as_ref(), Plane::new(c, z, tt));
                     assert!(got.iter().all(|&v| v == want), "{name} c{c} z{z} t{tt}: want {want}, got {}", got[0]);
                 }
             }

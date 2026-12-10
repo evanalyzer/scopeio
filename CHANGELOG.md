@@ -35,7 +35,11 @@ log.
   pixels of a pyramid level, using `downsample` and rounding outward so
   the result covers the original. Documented that a request's region is
   in pixels of the requested level (OpenSlide uses level-0 coordinates).
-
+- Crate docs: the index type scheme of the public API (`usize` series
+  and levels, `u32` c / z / t and tiles, `u64` pixel coordinates, `u8`
+  samples), and on `RegionRequest` / `TileRequest` how `Plane { c, z, t }`
+  maps to `z`, `t` and `channels`. The API already followed the scheme;
+  no type changed.
 - Mass spectrometry imaging settings: `SeriesMeta::mass_spectrometry` with
   the new `MassSpectrometryMeta` (technique, ion polarity, primary ion,
   primary energy, probe current, analyser), `MassSpectrometryTechnique`
