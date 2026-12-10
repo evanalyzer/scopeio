@@ -76,7 +76,9 @@ on level 0 of a whole-slide image would need tens of GB. A read that would
 allocate more than `scopeio.MAX_DEFAULT_BYTES` (2 GiB) raises `MemoryError`
 before allocating; read a smaller region or level, or pass
 `allow_large=True`. `read_plane` and `output_shape` check the same way.
-Reads into your own `out=` array are not checked.
+Reads into your own `out=` array are not checked. `MAX_DEFAULT_BYTES` is
+read-only: it is a copy of the limit, so assigning to it changes nothing;
+`allow_large=True` or an `out=` array are the way past it.
 
 ```python
 # Three fluorescence channels as a normalized float32 CHW tensor for PyTorch.

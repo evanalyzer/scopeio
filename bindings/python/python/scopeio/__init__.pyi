@@ -5,7 +5,7 @@
 
 import os
 from types import TracebackType
-from typing import Any, Literal, Sequence, SupportsIndex, final
+from typing import Any, Final, Literal, Sequence, SupportsIndex, final
 
 import numpy as np
 import numpy.typing as npt
@@ -49,8 +49,12 @@ __all__ = [
 ]
 
 __version__: str
-MAX_DEFAULT_BYTES: int
-"""Largest array a read allocates without allow_large=True (2 GiB)."""
+MAX_DEFAULT_BYTES: Final[int]
+"""Largest array a read allocates without allow_large=True (2 GiB).
+
+Read-only: a copy of the limit, so assigning to it changes nothing. To read
+more, pass allow_large=True or your own out= array.
+"""
 
 _Path = str | os.PathLike[str]
 _Layout = Literal["hwc", "chw"]

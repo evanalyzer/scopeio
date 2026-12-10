@@ -24,6 +24,7 @@ log.
     (2 GiB) raises `MemoryError` before allocating unless
     `allow_large=True` is passed (`read_region()` defaults to the whole
     level, tens of GB on a slide); reads into `out=` are not checked.
+    `MAX_DEFAULT_BYTES` is read-only.
   - The `ImageReaderExt` shortcuts `read_plane`, `thumbnail` and
     `level_for_resolution`, and `LevelMeta.from_level0` / `to_level0`.
   - Read-only metadata classes with `to_dict()`, and a `ScopeioError`

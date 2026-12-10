@@ -193,7 +193,8 @@ impl Reader {
     ///
     /// Raises MemoryError before allocating an array larger than
     /// `MAX_DEFAULT_BYTES` (2 GiB) unless `allow_large=True`; an `out` array
-    /// is not checked.
+    /// is not checked. `MAX_DEFAULT_BYTES` is read-only (assigning to it
+    /// changes nothing).
     #[pyo3(signature = (
         x = 0, y = 0, width = None, height = None, *, series = 0, level = 0, z = 0, t = 0, channels = None, samples = None,
         layout = "hwc", color_order = "rgb", dtype = None, value_range = None, scale = None, keep_alpha = false, out = None,
@@ -352,7 +353,8 @@ impl Reader {
     /// (alpha dropped) at `z` and `t`, as an (H, W, C) array of the stored
     /// type. The whole level is decoded; pick a small level of a large slide,
     /// e.g. with `level_for_resolution`. Raises MemoryError above
-    /// `MAX_DEFAULT_BYTES` unless `allow_large=True`.
+    /// `MAX_DEFAULT_BYTES` unless `allow_large=True`; `MAX_DEFAULT_BYTES` is
+    /// read-only (assigning to it changes nothing).
     #[pyo3(signature = (series = 0, level = 0, *, c = 0, z = 0, t = 0, allow_large = false))]
     #[allow(clippy::too_many_arguments)]
     fn read_plane<'py>(
