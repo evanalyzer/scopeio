@@ -48,9 +48,9 @@ fn check_values(path: &Path, channels: &[i16], first_unit: i16) {
         assert_eq!(m.size_c as usize, channels.len(), "{}", path.display());
         for t in 0..m.size_t {
             for z in 0..m.size_z {
-                for (c, &number) in channels.iter().enumerate() {
+                for (c, &number) in (0u32..).zip(channels) {
                     let want = 1000 * (first_unit + t as i16) + 10 * z as i16 + number + if multi { 10000 * s as i16 } else { 0 };
-                    let got = plane(r.as_ref(), s, Plane::new(c as u32, z, t));
+                    let got = plane(r.as_ref(), s, Plane::new(c, z, t));
                     assert!(got.iter().all(|&v| v == want), "{} series {s} c{c} z{z} t{t}: want {want}, got {:?}", path.display(), &got[..4]);
                 }
             }

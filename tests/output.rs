@@ -17,7 +17,7 @@ use common::root;
 use scopeio::{OutputType, Region, RegionRequest};
 
 fn read<T: scopeio::Pixel>(file: &str, dtype: OutputType) -> Vec<T> {
-    let r = scopeio::open(&root().join("tests/data").join(file)).unwrap();
+    let r = scopeio::open(root().join("tests/data").join(file)).unwrap();
     let l = &r.series_meta(0).unwrap().levels[0];
     let mut req = RegionRequest::new(0, 0, Region::new(0, 0, l.size_x, l.size_y));
     req.output.dtype = dtype;
@@ -26,7 +26,7 @@ fn read<T: scopeio::Pixel>(file: &str, dtype: OutputType) -> Vec<T> {
 
 #[test]
 fn significant_bits_scale_12_bit_data() {
-    let meta = scopeio::open(&root().join("tests/data/tiff/u12_le.tif")).unwrap().series_meta(0).unwrap().clone();
+    let meta = scopeio::open(root().join("tests/data/tiff/u12_le.tif")).unwrap().series_meta(0).unwrap().clone();
     assert_eq!(meta.significant_bits, Some(12));
     let native: Vec<u16> = read("tiff/u12_le.tif", OutputType::Native);
     let f: Vec<f32> = read("tiff/u12_le.tif", OutputType::F32SignificantBits);
@@ -66,7 +66,7 @@ use scopeio::{ChannelSelect, Layout, OutputSpec};
 /// Reads all of `file` with `channels` in `layout`; also returns the
 /// number of pixels.
 fn rgb_read(file: &str, channels: ChannelSelect, layout: Layout) -> (scopeio::Result<Vec<u8>>, usize) {
-    let r = scopeio::open(&root().join("tests/data").join(file)).unwrap();
+    let r = scopeio::open(root().join("tests/data").join(file)).unwrap();
     let l = &r.series_meta(0).unwrap().levels[0];
     let n = (l.size_x * l.size_y) as usize;
     let mut req = RegionRequest::new(0, 0, Region::new(0, 0, l.size_x, l.size_y));

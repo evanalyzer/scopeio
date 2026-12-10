@@ -594,6 +594,8 @@ impl Backend for Bif {
     fn read_associated_native(&self, kind: &AssociatedKind) -> Result<NativeImage> {
         let i = self.associated_kinds.iter().position(|k| k == kind).ok_or_else(|| Error::OutOfRange(format!("no associated image {kind:?}")))?;
         let img = &self.associated[i];
+        // A corrupt size would otherwise allocate up to the associated-image cap.
+        img.check_uncompressed_size(&self.tiff)?;
         let region = Region::new(0, 0, img.width as u64, img.height as u64);
         let samples = if img.samples_out == 1 { Samples::One(0) } else { Samples::All };
         native_image(region, img.samples_out, img.pixel_type, |sink| img.read_native(&self.tiff, region, samples, sink))

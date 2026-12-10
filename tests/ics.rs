@@ -28,7 +28,7 @@ fn sample(name: &str) -> std::path::PathBuf {
 #[test]
 fn synthetic_samples_match_spec_truth() {
     for t in read_tsv(&sample("truth.tsv")) {
-        let r = scopeio::open(&sample(&t["file"])).unwrap();
+        let r = scopeio::open(sample(&t["file"])).unwrap();
         assert_eq!(r.format().id, FormatId::Ics, "{}", t["file"]);
         assert_eq!(crc(&decode_level(r.as_ref(), 0, 0).unwrap().pixels), t["crc32"], "{}", t["file"]);
     }
@@ -36,7 +36,7 @@ fn synthetic_samples_match_spec_truth() {
 
 #[test]
 fn synthetic_metadata() {
-    let meta = |name: &str| scopeio::open(&sample(name)).unwrap().series_meta(0).unwrap().clone();
+    let meta = |name: &str| scopeio::open(sample(name)).unwrap().series_meta(0).unwrap().clone();
     // The data file opens through its header.
     let m = meta("be_u16.ids");
     assert_eq!((m.size_c, m.size_z, m.size_t, m.pixel_type), (4, 3, 1, PixelType::U16));

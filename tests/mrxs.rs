@@ -31,7 +31,7 @@ fn synthetic_slide_matches_spec_truth() {
 }
 
 fn check_synthetic(dir: &std::path::Path, name: &str) {
-    let r = scopeio::open(&dir.join(name)).unwrap();
+    let r = scopeio::open(dir.join(name)).unwrap();
     assert_eq!(r.format().id, scopeio::FormatId::Mrxs);
     let m = r.series_meta(0).unwrap();
     // Two photos of 32 x 16 overlapping by 4 pixels, the second 4 lower.
@@ -71,7 +71,7 @@ fn corrupt_slides_do_not_panic() {
                     d[at] ^= 0x5A;
                 }
                 std::fs::write(tmp.join(stem).join(name), &d).unwrap();
-                if let Ok(r) = scopeio::open(&tmp.join(format!("{stem}.mrxs"))) {
+                if let Ok(r) = scopeio::open(tmp.join(format!("{stem}.mrxs"))) {
                     common::decode_small(r.as_ref());
                     let _ = r.read_associated(&AssociatedKind::Label, &Default::default());
                 }

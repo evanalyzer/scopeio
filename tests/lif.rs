@@ -30,7 +30,7 @@ fn synthetic_files_match_spec_truth() {
     let mut failures = Vec::new();
     for t in read_tsv(&sample("truth.tsv")) {
         let series: usize = t["series"].parse().unwrap();
-        match scopeio::open(&sample(&t["file"])).and_then(|r| decode(r.as_ref())) {
+        match scopeio::open(sample(&t["file"])).and_then(|r| decode(r.as_ref())) {
             Ok(d) if crc(&d[series].pixels) == t["crc32"] => {}
             Ok(d) => failures.push(format!("{} series {series}: {} != {}", t["file"], crc(&d[series].pixels), t["crc32"])),
             Err(e) => failures.push(format!("{}: {e}", t["file"])),
@@ -41,7 +41,7 @@ fn synthetic_files_match_spec_truth() {
 
 #[test]
 fn synthetic_metadata() {
-    let r = scopeio::open(&sample("planar.lif")).unwrap();
+    let r = scopeio::open(sample("planar.lif")).unwrap();
     assert_eq!(r.format().id, scopeio::FormatId::Lif);
     let m = r.series_meta(0).unwrap();
     assert_eq!(m.name.as_deref(), Some("stack"));
@@ -56,7 +56,7 @@ fn synthetic_metadata() {
     let rgb = r.series_meta(1).unwrap();
     assert_eq!((rgb.size_c, rgb.samples_per_pixel), (1, 3));
 
-    let t = scopeio::open(&sample("tiles_lambda.lif")).unwrap();
+    let t = scopeio::open(sample("tiles_lambda.lif")).unwrap();
     assert_eq!(t.series_count(), 4);
     let tile = t.series_meta(2).unwrap();
     assert_eq!(tile.name.as_deref(), Some("tiles [tile 3]"));

@@ -31,6 +31,10 @@ pub enum Error {
     OutOfRange(String),
     /// An output buffer has the wrong element type, shape or stride.
     TypeMismatch(String),
+    /// The operation needs metadata the file does not provide, e.g. the
+    /// physical pixel size for
+    /// [`level_for_resolution`](crate::ImageReaderExt::level_for_resolution).
+    MissingMetadata(String),
 }
 
 impl fmt::Display for Error {
@@ -42,6 +46,7 @@ impl fmt::Display for Error {
             Error::Corrupt(msg) => write!(f, "corrupt file: {msg}"),
             Error::OutOfRange(msg) => write!(f, "out of range: {msg}"),
             Error::TypeMismatch(msg) => write!(f, "output mismatch: {msg}"),
+            Error::MissingMetadata(msg) => write!(f, "missing metadata: {msg}"),
         }
     }
 }

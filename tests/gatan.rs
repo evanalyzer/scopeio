@@ -29,7 +29,7 @@ fn sample(name: &str) -> std::path::PathBuf {
 #[test]
 fn synthetic_images_match_truth() {
     for t in read_tsv(&sample("truth.tsv")) {
-        let r = scopeio::open(&sample(&t["file"])).unwrap();
+        let r = scopeio::open(sample(&t["file"])).unwrap();
         assert_eq!(r.format().id, FormatId::Gatan, "{}", t["file"]);
         let s: usize = t["series"].parse().unwrap();
         assert_eq!(crc(&decode_level(r.as_ref(), s, 0).unwrap().pixels), t["crc32"], "{} series {s}", t["file"]);
@@ -39,7 +39,7 @@ fn synthetic_images_match_truth() {
 #[test]
 fn synthetic_metadata() {
     // The thumbnail is not a series.
-    let r = scopeio::open(&sample("stack.dm3")).unwrap();
+    let r = scopeio::open(sample("stack.dm3")).unwrap();
     assert_eq!(r.series_count(), 2);
     let m = r.series_meta(0).unwrap();
     assert_eq!(
@@ -48,7 +48,7 @@ fn synthetic_metadata() {
     );
     let m = r.series_meta(1).unwrap();
     assert_eq!((m.size_c, m.size_z, m.physical_size.x_nm), (4, 1, Some(1500.0)));
-    let r = scopeio::open(&sample("rgba.dm4")).unwrap();
+    let r = scopeio::open(sample("rgba.dm4")).unwrap();
     assert_eq!((r.series_meta(0).unwrap().samples_per_pixel, r.series_meta(1).unwrap().size_t), (4, 2));
     assert!((r.series_meta(1).unwrap().physical_size.x_nm.unwrap() - 0.3).abs() < 1e-12);
 }
@@ -56,7 +56,7 @@ fn synthetic_metadata() {
 #[test]
 fn electron_microscope_settings() {
     // TEM imaging: voltage, nominal magnification, spot size; no SEM fields.
-    let r = scopeio::open(&sample("stack.dm3")).unwrap();
+    let r = scopeio::open(sample("stack.dm3")).unwrap();
     let em = r.series_meta(0).unwrap().electron_microscopy.clone().unwrap();
     assert_eq!(
         (em.mode, em.accelerating_voltage_v, em.magnification, em.spot_size, em.working_distance_mm, em.probe_current_na),
@@ -66,7 +66,7 @@ fn electron_microscope_settings() {
     assert_eq!(r.series_meta(1).unwrap().electron_microscopy, None);
     // SEM scanning: working distance and probe current (`SEM Probe Current`,
     // not the zero `Probe Current`).
-    let r = scopeio::open(&sample("sem.dm4")).unwrap();
+    let r = scopeio::open(sample("sem.dm4")).unwrap();
     let em = r.series_meta(0).unwrap().electron_microscopy.clone().unwrap();
     assert_eq!(
         (em.mode, em.accelerating_voltage_v, em.magnification, em.spot_size, em.working_distance_mm, em.probe_current_na),

@@ -24,7 +24,7 @@ use scopeio::AssociatedKind;
 #[test]
 fn synthetic_file_matches_spec_truth() {
     let dir = root().join("tests/data/qptiff");
-    let r = scopeio::open(&dir.join("synthetic.qptiff")).unwrap();
+    let r = scopeio::open(dir.join("synthetic.qptiff")).unwrap();
     assert_eq!(r.format().id, scopeio::FormatId::Qptiff);
     let m = r.series_meta(0).unwrap();
     assert_eq!((m.size_c, m.levels.len(), m.levels[1].size_x), (2, 2, 20));

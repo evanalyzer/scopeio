@@ -14,22 +14,78 @@ Java, no C libraries, no unsafe code outside the I/O layer.
 
 ## Usage
 
-```rust
-use scopeio::{ChannelSelect, Layout, OutputSpec, Region, RegionRequest};
+```rust,no_run
+use scopeio::RegionRequest;
 
-let reader = scopeio::open("image.ome.tif".as_ref())?;
-let meta = reader.series_meta(0)?;
-println!("{} x {} px, {} channels", meta.levels[0].size_x, meta.levels[0].size_y, meta.size_c);
+fn main() -> scopeio::Result<()> {
+    let reader = scopeio::open("image.ome.tif")?;
+    let meta = reader.series_meta(0)?;
+    println!("{} x {} px, {} channels", meta.levels[0].size_x, meta.levels[0].size_y, meta.size_c);
 
-// A 512 x 512 region of level 0, channels 0..3 as CHW.
-let mut req = RegionRequest::new(0, 0, Region::new(0, 0, 512, 512));
-req.channels = ChannelSelect::Channels(vec![0, 1, 2]);
-req.output = OutputSpec { layout: Layout::Chw, ..Default::default() };
-let data: Vec<u16> = reader.read_region(&req)?.into_vec()?;
+    // A 512 x 512 region of level 0, channels 0..3 as CHW.
+    let req = RegionRequest::region(0, 0, 512, 512).channels([0, 1, 2]).chw();
+    let data: Vec<u16> = reader.read_region(&req)?.into_vec()?;
+
+    // The same region of level 1, all channels, normalised to 0..1 f32.
+    let req = RegionRequest::region(0, 0, 512, 512).level(1).f32_normalized();
+    let normalized: Vec<f32> = reader.read_region(&req)?.into_vec()?;
+    Ok(())
+}
 ```
+
+`RegionRequest::region(x, y, w, h)` starts at series 0, level 0, z 0, t 0,
+all channels and default output; chained setters (`.series()`, `.level()`,
+`.z()`, `.t()`, `.plane()`, `.at_plane()`, `.channel()`, `.channels()`,
+`.samples()`, `.hwc()` / `.chw()`, `.bgr()`, `.f32()`, `.f32_normalized()`,
+`.dtype()`, `.keep_alpha()`, `.output()`) change one part each, so their
+order does not matter; only `.at_plane(p)` touches two parts (z and t, and
+channel `p.c` alone in place of the channel selection). The public fields and
+`RegionRequest::new` work as before; `TileRequest::tile(tx, ty)` and
+`OutputSpec::default()` take the same setters.
+
+A region is in pixels of the requested level, not of level 0: at a level
+with downsample 4, `region(0, 0, 256, 256)` covers 1024 x 1024 level-0
+pixels. OpenSlide's `read_region` instead takes the origin in level-0
+coordinates. `Region::from_level0(region, &level)` and
+`region.to_level0(&level)` convert between the two, rounding outward.
 
 Lengths are in nanometres and times in seconds throughout. Each format and
 each optional codec is a cargo feature; all are on by default.
+
+### Channels and samples
+
+A **channel** is one logical image of a plane: a fluorophore, or one RGB
+colour image. A **sample** is one component of a pixel in that channel: R,
+G, B, A. `SeriesMeta::size_c` counts channels and
+`SeriesMeta::samples_per_pixel` the samples per pixel of each channel;
+`ImageBuf::channels` is the number of output channels after the selection
+(the C of `[H, W, C]` / `[C, H, W]`).
+
+| File | `size_c` | `samples_per_pixel` | `ChannelSelect::All` (default) returns |
+|---|---|---|---|
+| RGB brightfield slide | 1 | 3 | 3 output channels: R, G, B |
+| 4-channel fluorescence | 4 | 1 | 4 output channels, one per fluorophore |
+
+```rust,no_run
+use scopeio::RegionRequest;
+
+fn main() -> scopeio::Result<()> {
+    // RGB brightfield slide: 1 channel x 3 samples.
+    let slide = scopeio::open("slide.svs")?;
+    let rgb = slide.read_region(&RegionRequest::region(0, 0, 512, 512))?; // [512, 512, 3]
+    // Red and blue samples of channel 0, from one decode: [2, 512, 512].
+    let red_blue = slide.read_region(&RegionRequest::region(0, 0, 512, 512).samples(0, [0, 2]).chw())?;
+
+    // 4-channel fluorescence image: 4 channels x 1 sample.
+    let cells = scopeio::open("cells.ome.tif")?;
+    let all = cells.read_region(&RegionRequest::region(0, 0, 512, 512).chw())?; // [4, 512, 512]
+    let dapi = cells.read_region(&RegionRequest::region(0, 0, 512, 512).channel(0))?; // [512, 512, 1]
+    Ok(())
+}
+```
+
+Alpha is dropped unless `.keep_alpha(true)` is set; `.bgr()` reorders
+colour channels, while `.samples()` keeps the stored order you give it.
 
 ### Output options
 
@@ -56,8 +112,9 @@ channels from one decode of each tile, e.g. red and blue as a `[2, H, W]`
 tensor with `Layout::Chw`:
 
 ```rust
-req.channels = ChannelSelect::Samples { channel: 0, samples: vec![0, 2] };
-req.output = OutputSpec { layout: Layout::Chw, ..Default::default() };
+use scopeio::RegionRequest;
+
+let req = RegionRequest::region(0, 0, 512, 512).samples(0, [0, 2]).chw();
 ```
 
 For a 4096 x 4096 region of an RGB JPEG slide (CMU-1.svs) one `Samples`
@@ -72,6 +129,82 @@ file dialog can be filtered without a list of its own:
 
 ```rust
 let ok = scopeio::supported_formats().iter().any(|f| f.matches_name("cells.ome.tif"));
+```
+
+### Shortcuts
+
+`ImageReaderExt` (implemented for every reader; import it) covers common
+tasks:
+
+```rust,no_run
+use scopeio::{ImageReaderExt, Plane};
+
+fn main() -> scopeio::Result<()> {
+    let reader = scopeio::open("slide.svs")?;
+    // Overview with the longer side 512 px: the smallest sufficient pyramid
+    // level (or the stored thumbnail, if large enough and of the same
+    // aspect ratio), box-filtered.
+    let thumb = reader.thumbnail(0, 512)?;
+    // The level for 1 µm/px and the scale still to apply to it.
+    let (level, scale) = reader.level_for_resolution(0, 1000.0)?;
+    // A whole plane of that level: channel 0, z 0, t 0.
+    let plane = reader.read_plane(0, level, Plane::new(0, 0, 0))?;
+    Ok(())
+}
+```
+
+`thumbnail` reads the level in bands of rows (one row of tiles, or about
+32 MiB) and feeds each into the box filter, so a large image without a
+pyramid gets a thumbnail too, with memory for about one band plus the
+thumbnail. It refuses (`OutOfRange`) only if band plus thumbnail exceed
+`THUMBNAIL_MAX_BYTES` (256 MiB). `level_for_resolution` returns
+`Error::MissingMetadata` if the file has no physical pixel size.
+
+### Typed access and ndarray
+
+`ImageBuf::data` is a `PixelBuf` enum with one variant per sample type.
+Borrow the expected type with `as_u8()`, `as_u16()`, `as_f32()`, ... (each
+`None` for another type), take ownership with `into_vec::<T>()`, or match
+on the variant in generic code:
+
+```rust,no_run
+use scopeio::{PixelBuf, RegionRequest};
+
+fn main() -> scopeio::Result<()> {
+    let reader = scopeio::open("image.ome.tif")?;
+    let img = reader.read_region(&RegionRequest::region(0, 0, 512, 512))?;
+    if let Some(samples) = img.data.as_u16() {
+        println!("max {:?}", samples.iter().max());
+    }
+    let max = match &img.data {
+        PixelBuf::U8(v) => v.iter().map(|&x| x as f64).fold(0.0, f64::max),
+        PixelBuf::U16(v) => v.iter().map(|&x| x as f64).fold(0.0, f64::max),
+        PixelBuf::F32(v) => v.iter().map(|&x| x as f64).fold(0.0, f64::max),
+        _ => unimplemented!("other sample types"),
+    };
+    println!("max {max}");
+    Ok(())
+}
+```
+
+With the optional `ndarray` feature (off by default),
+`ImageBuf::into_ndarray::<T>()` returns an `ndarray::Array3<T>` of shape
+`[H, W, C]` (Hwc) or `[C, H, W]` (Chw) that takes over the buffer without
+copying; `scopeio::ndarray` re-exports the matching ndarray version:
+
+```toml
+scopeio = { version = "0.2", features = ["ndarray"] }
+```
+
+```rust,no_run
+use scopeio::RegionRequest;
+
+fn main() -> scopeio::Result<()> {
+    let reader = scopeio::open("image.ome.tif")?;
+    let req = RegionRequest::region(0, 0, 512, 512).chw().f32_normalized();
+    let array = reader.read_region(&req)?.into_ndarray::<f32>()?; // [C, 512, 512]
+    Ok(())
+}
 ```
 
 ### Examples

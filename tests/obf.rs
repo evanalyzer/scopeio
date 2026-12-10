@@ -28,7 +28,7 @@ fn sample(name: &str) -> std::path::PathBuf {
 
 #[test]
 fn synthetic_stacks_match_spec_truth() {
-    let r = scopeio::open(&sample("two.obf")).unwrap();
+    let r = scopeio::open(sample("two.obf")).unwrap();
     assert_eq!((r.format().id, r.series_count()), (FormatId::Obf, 2));
     for t in read_tsv(&sample("truth.tsv")) {
         let s: usize = t["series"].parse().unwrap();
@@ -38,7 +38,7 @@ fn synthetic_stacks_match_spec_truth() {
 
 #[test]
 fn synthetic_metadata() {
-    let r = scopeio::open(&sample("two.obf")).unwrap();
+    let r = scopeio::open(sample("two.obf")).unwrap();
     let m = r.series_meta(0).unwrap();
     assert_eq!((m.size_c, m.size_z, m.size_t, m.pixel_type), (2, 1, 1, PixelType::U16));
     assert_eq!((m.name.as_deref(), m.physical_size.x_nm), (Some("Detector stack"), Some(100.0)));

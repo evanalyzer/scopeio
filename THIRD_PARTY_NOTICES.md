@@ -19,6 +19,7 @@ following crates (all transitive dependencies of the default features):
 | png, fdeflate, miniz_oxide, adler2, crc32fast, simd-adler32, bitflags, cfg-if | MIT OR Apache-2.0; miniz_oxide also Zlib; adler2 also 0BSD; simd-adler32 MIT | PNG files |
 | openreadout-jpegxr | BSD-2-Clause | JPEG XR (CZI); notice below |
 | zstd, zstd-sys (optional `zstd-c`) | MIT; BSD-3-Clause (libzstd under its BSD licence) | Zstandard |
+| ndarray, matrixmultiply, num-complex, num-integer, num-traits, rawpointer, autocfg (build), portable-atomic(-util) (targets without atomics) (optional `ndarray`) | MIT OR Apache-2.0 | `ImageBuf::into_ndarray` |
 
 `cargo deny check licenses` (see `deny.toml`) enforces the allowlist for
 all features.

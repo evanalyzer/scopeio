@@ -29,7 +29,7 @@ fn synthetic_samples_match_spec_truth() {
     for t in truth {
         let name = &t["file"];
         let series: usize = t["series"].parse().unwrap();
-        let result = scopeio::open(&sample(name)).and_then(|r| {
+        let result = scopeio::open(sample(name)).and_then(|r| {
             let levels = r.series_meta(series)?.levels.len();
             decode(r.as_ref()).map(|s| (s, levels))
         });
@@ -92,7 +92,7 @@ fn regions_equal_crops_of_full_image() {
 
 #[test]
 fn imagej_dimensions_and_calibration() {
-    let r = scopeio::open(&sample("imagej_hyperstack.tif")).unwrap();
+    let r = scopeio::open(sample("imagej_hyperstack.tif")).unwrap();
     let m = r.series_meta(0).unwrap();
     assert_eq!((m.size_c, m.size_z, m.size_t), (2, 3, 2));
     assert_eq!(m.physical_size.x_nm, Some(200.0));
@@ -104,7 +104,7 @@ fn imagej_dimensions_and_calibration() {
 fn imagej_rgb_stacks_are_z_stacks() {
     let colours = [[255, 0, 0], [0, 255, 0], [0, 0, 255], [255, 255, 0], [0, 255, 255], [255, 0, 255]];
     for (name, z, t) in [("imagej_rgb_stack.tif", 5, 1), ("imagej_rgb_hyperstack.tif", 3, 2), ("imagej_rgb_contiguous.tif", 5, 1)] {
-        let r = scopeio::open(&sample(name)).unwrap();
+        let r = scopeio::open(sample(name)).unwrap();
         let m = r.series_meta(0).unwrap();
         assert_eq!((m.size_c, m.size_z, m.size_t, m.samples_per_pixel), (1, z, t, 3), "{name}");
         // ImageJ order: slice fastest, then frame.
@@ -116,14 +116,14 @@ fn imagej_rgb_stacks_are_z_stacks() {
             }
         }
     }
-    let r = scopeio::open(&sample("imagej_rgb_stack.tif")).unwrap();
+    let r = scopeio::open(sample("imagej_rgb_stack.tif")).unwrap();
     assert_eq!(r.series_meta(0).unwrap().physical_size.z_nm, Some(2000.0));
 }
 
 #[test]
 fn pyramid_levels() {
     for name in ["pyramid_subifd.tif", "pyramid_reduced.tif"] {
-        let r = scopeio::open(&sample(name)).unwrap();
+        let r = scopeio::open(sample(name)).unwrap();
         let m = r.series_meta(0).unwrap();
         let sizes: Vec<_> = m.levels.iter().map(|l| (l.size_x, l.size_y, l.downsample)).collect();
         assert_eq!(sizes, vec![(32, 24, 1.0), (16, 12, 2.0), (8, 6, 4.0)], "{name}");
@@ -131,31 +131,31 @@ fn pyramid_levels() {
         assert_eq!(px.len(), 48);
     }
     // Level 2 of the SubIFD sample holds (x * 4 + y) % 256.
-    let r = scopeio::open(&sample("pyramid_subifd.tif")).unwrap();
+    let r = scopeio::open(sample("pyramid_subifd.tif")).unwrap();
     let px: Vec<u8> = common::read(r.as_ref(), 0, 2, Plane::default(), Region::new(1, 2, 2, 1)).unwrap();
     assert_eq!(px, vec![6, 10]);
 }
 
 #[test]
 fn palette_with_colour_map_expands_to_rgb() {
-    let r = scopeio::open(&sample("palette8.tif")).unwrap();
+    let r = scopeio::open(sample("palette8.tif")).unwrap();
     let m = r.series_meta(0).unwrap();
     assert_eq!((m.size_c, m.samples_per_pixel, m.pixel_type), (1, 3, PixelType::U8));
     assert_eq!(m.channels[0].lut, None);
-    let r = scopeio::open(&sample("palette8_rgb16.tif")).unwrap();
+    let r = scopeio::open(sample("palette8_rgb16.tif")).unwrap();
     let m = r.series_meta(0).unwrap();
     assert_eq!((m.samples_per_pixel, m.pixel_type, m.significant_bits), (3, PixelType::U16, None));
 }
 
 #[test]
 fn palette_ramps_keep_indices_as_intensities() {
-    let r = scopeio::open(&sample("palette4_gray.tif")).unwrap();
+    let r = scopeio::open(sample("palette4_gray.tif")).unwrap();
     let m = r.series_meta(0).unwrap();
     assert_eq!((m.samples_per_pixel, m.pixel_type), (1, PixelType::U8));
     assert_eq!(m.channels[0].color, None);
     assert_eq!(m.channels[0].lut.as_ref().unwrap()[15], [0xFFFF; 3]);
 
-    let r = scopeio::open(&sample("palette8_green.tif")).unwrap();
+    let r = scopeio::open(sample("palette8_green.tif")).unwrap();
     let m = r.series_meta(0).unwrap();
     assert_eq!((m.samples_per_pixel, m.pixel_type), (1, PixelType::U8));
     assert_eq!(m.channels[0].color, Some([0, 255, 0, 255]));

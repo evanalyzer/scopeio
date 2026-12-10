@@ -28,7 +28,7 @@ fn matches_reference_readers() {
 
 #[test]
 fn synthetic_export_matches_spec_truth() {
-    let r = scopeio::open(&index()).unwrap();
+    let r = scopeio::open(index()).unwrap();
     assert_eq!(r.format().id, FormatId::Operetta);
     for t in read_tsv(&root().join("tests/data/operetta/truth.tsv")) {
         let s: usize = t["series"].parse().unwrap();
@@ -39,7 +39,7 @@ fn synthetic_export_matches_spec_truth() {
 
 #[test]
 fn synthetic_metadata() {
-    let r = scopeio::open(&index()).unwrap();
+    let r = scopeio::open(index()).unwrap();
     assert_eq!(r.series_count(), 4);
     let m = r.series_meta(1).unwrap().clone();
     assert_eq!((m.size_c, m.size_z, m.size_t, m.pixel_type), (2, 3, 2, PixelType::U16));

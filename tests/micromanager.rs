@@ -29,7 +29,7 @@ fn sample(name: &str) -> std::path::PathBuf {
 #[test]
 fn synthetic_samples_match_spec_truth() {
     for t in read_tsv(&sample("truth.tsv")) {
-        let r = scopeio::open(&sample(&t["file"])).unwrap();
+        let r = scopeio::open(sample(&t["file"])).unwrap();
         assert_eq!(r.format().id, FormatId::MicroManager, "{}", t["file"]);
         let s: usize = t["series"].parse().unwrap();
         assert_eq!(crc(&decode_level(r.as_ref(), s, 0).unwrap().pixels), t["crc32"], "{} series {s}", t["file"]);
@@ -45,14 +45,14 @@ fn every_file_of_a_dataset_opens_it() {
         "nd/nd_NDTiffStack.tif",
         "sep/Pos1/img_000000002_FITC_000.tif",
     ] {
-        let r = scopeio::open(&sample(f)).unwrap();
+        let r = scopeio::open(sample(f)).unwrap();
         assert_eq!((r.format().id, r.series_count()), (FormatId::MicroManager, 2), "{f}");
     }
 }
 
 #[test]
 fn stack_metadata() {
-    let r = scopeio::open(&sample("stack/syn_MMStack_Pos0.ome.tif")).unwrap();
+    let r = scopeio::open(sample("stack/syn_MMStack_Pos0.ome.tif")).unwrap();
     let m = r.series_meta(1).unwrap();
     assert_eq!((m.size_c, m.size_z, m.size_t, m.pixel_type, m.significant_bits), (2, 2, 2, PixelType::U16, Some(12)));
     assert_eq!((m.physical_size.x_nm, m.physical_size.z_nm, m.time_increment_s), (Some(250.0), Some(1500.0), Some(0.5)));
@@ -72,12 +72,12 @@ fn stack_metadata() {
 
 #[test]
 fn separate_files_metadata() {
-    let r = scopeio::open(&sample("sep/Pos0/metadata.txt")).unwrap();
+    let r = scopeio::open(sample("sep/Pos0/metadata.txt")).unwrap();
     let m = r.series_meta(1).unwrap();
     assert_eq!((m.size_c, m.size_t, m.pixel_type, m.name.as_deref()), (2, 3, PixelType::U8, Some("Pos1")));
     assert_eq!((m.physical_size.x_nm, m.time_increment_s), (Some(500.0), Some(2.0)));
     assert_eq!(r.plane_meta(1, Plane::new(1, 0, 2)).unwrap().delta_t_s, Some(4.001));
-    let r = scopeio::open(&sample("sep2/Pos0/metadata.txt")).unwrap();
+    let r = scopeio::open(sample("sep2/Pos0/metadata.txt")).unwrap();
     let m = r.series_meta(0).unwrap();
     assert_eq!((m.size_z, m.physical_size.x_nm, m.channels[0].name.as_deref()), (2, Some(100.0), Some("Cy5")));
     assert_eq!(r.plane_meta(0, Plane::new(0, 1, 0)).unwrap().exposure_s, Some(0.0075));
@@ -85,7 +85,7 @@ fn separate_files_metadata() {
 
 #[test]
 fn ndtiff_metadata() {
-    let r = scopeio::open(&sample("nd")).unwrap();
+    let r = scopeio::open(sample("nd")).unwrap();
     let m = r.series_meta(0).unwrap();
     assert_eq!((m.size_c, m.size_z, m.size_t, m.significant_bits), (2, 2, 1, Some(12)));
     assert_eq!((m.physical_size.x_nm, m.physical_size.z_nm), (Some(650.0), Some(2000.0)));

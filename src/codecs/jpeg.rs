@@ -75,13 +75,50 @@ fn options(out: ColorSpace) -> DecoderOptions {
 /// Returns [`Error::Unsupported`] for precisions other than 8 bits and
 /// [`Error::Corrupt`] for invalid streams or if `out` is too small.
 pub(crate) fn decode(data: &[u8], tables: Option<&[u8]>, color: Color, out: &mut [u8]) -> Result<Info> {
+    let max = out.len();
+    decode_with(data, tables, color, max, |size| Ok(&mut out[..size]))
+}
+
+/// Like [`decode`], but decodes into a scratch buffer sized from the frame
+/// header, so a small stream in a large (corrupt) chunk allocates little.
+///
+/// # Arguments
+///
+/// * `max` - Largest decoded size accepted, in bytes.
+/// * `f` - Called with the decoded samples and their size.
+///
+/// # Errors
+///
+/// As [`decode`], with `max` in place of the output buffer size, or the
+/// error of `f`.
+pub(crate) fn decode_scratch<R>(data: &[u8], tables: Option<&[u8]>, color: Color, max: usize, f: impl FnOnce(&[u8], Info) -> Result<R>) -> Result<R> {
     let data = with_tables(data, tables);
-    let err = |e: zune_jpeg::errors::DecodeErrors| {
-        let msg = e.to_string();
-        if msg.contains("precision") { Error::UnsupportedVariant(format!("JPEG: {msg}")) } else { Error::Corrupt(format!("JPEG: {msg}")) }
-    };
-    let mut dec = JpegDecoder::new_with_options(ZCursor::new(&*data), options(ColorSpace::RGB));
-    dec.decode_headers().map_err(err)?;
+    let (mut dec, info) = headers(&data, color)?;
+    let size = output_size(&dec, max)?;
+    crate::scratch::with(size, |buf| {
+        dec.decode_into(buf).map_err(decode_error)?;
+        f(buf, info)
+    })
+}
+
+/// Decodes into the slice `out` returns for the decoded size.
+fn decode_with<'o>(data: &[u8], tables: Option<&[u8]>, color: Color, max: usize, out: impl FnOnce(usize) -> Result<&'o mut [u8]>) -> Result<Info> {
+    let data = with_tables(data, tables);
+    let (mut dec, info) = headers(&data, color)?;
+    let size = output_size(&dec, max)?;
+    dec.decode_into(out(size)?).map_err(decode_error)?;
+    Ok(info)
+}
+
+fn decode_error(e: zune_jpeg::errors::DecodeErrors) -> Error {
+    let msg = e.to_string();
+    if msg.contains("precision") { Error::UnsupportedVariant(format!("JPEG: {msg}")) } else { Error::Corrupt(format!("JPEG: {msg}")) }
+}
+
+/// Reads the headers and sets the output colour space.
+fn headers(data: &[u8], color: Color) -> Result<(JpegDecoder<ZCursor<&[u8]>>, Info)> {
+    let mut dec = JpegDecoder::new_with_options(ZCursor::new(data), options(ColorSpace::RGB));
+    dec.decode_headers().map_err(decode_error)?;
     let info = dec.info().ok_or_else(|| Error::Corrupt("JPEG without frame header".into()))?;
     let components = info.components as usize;
     if components != 1 && components != 3 {
@@ -95,12 +132,16 @@ pub(crate) fn decode(data: &[u8], tables: Option<&[u8]>, color: Color, out: &mut
         (_, Color::YcbcrToRgb) => ColorSpace::RGB,
     };
     dec.set_options(options(space));
+    Ok((dec, Info { width: info.width as usize, height: info.height as usize, components }))
+}
+
+/// Decoded size, at most `max` bytes.
+fn output_size(dec: &JpegDecoder<ZCursor<&[u8]>>, max: usize) -> Result<usize> {
     let size = dec.output_buffer_size().ok_or_else(|| Error::Corrupt("JPEG without frame header".into()))?;
-    if size > out.len() {
-        return Err(Error::Corrupt(format!("JPEG decodes to {size} bytes, expected at most {}", out.len())));
+    if size > max {
+        return Err(Error::Corrupt(format!("JPEG decodes to {size} bytes, expected at most {max}")));
     }
-    dec.decode_into(&mut out[..size]).map_err(err)?;
-    Ok(Info { width: info.width as usize, height: info.height as usize, components })
+    Ok(size)
 }
 
 /// Pixel count from the first SOF marker of a JPEG stream; `None` without

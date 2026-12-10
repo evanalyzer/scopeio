@@ -28,7 +28,7 @@ fn sample(name: &str) -> std::path::PathBuf {
 
 #[test]
 fn synthetic_well_matches_truth() {
-    let r = scopeio::open(&sample("well.flex")).unwrap();
+    let r = scopeio::open(sample("well.flex")).unwrap();
     assert_eq!((r.format().id, r.series_count()), (FormatId::Flex, 2));
     for t in read_tsv(&sample("truth.tsv")) {
         let s: usize = t["series"].parse().unwrap();
@@ -38,7 +38,7 @@ fn synthetic_well_matches_truth() {
 
 #[test]
 fn synthetic_metadata() {
-    let r = scopeio::open(&sample("well.flex")).unwrap();
+    let r = scopeio::open(sample("well.flex")).unwrap();
     let m = r.series_meta(1).unwrap();
     assert_eq!((m.size_c, m.size_z, m.name.as_deref(), m.physical_size.x_nm), (2, 2, Some("well C04 field 2"), Some(250.0)));
     assert_eq!(m.channels[1].exposure_s, Some(0.2));

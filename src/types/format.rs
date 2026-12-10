@@ -189,9 +189,6 @@ pub enum Parallelism {
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct OpenOptions {
-    /// Memory-map uncompressed data. Not implemented yet; opening with
-    /// `true` fails.
-    pub mmap: bool,
     pub parallelism: Parallelism,
     /// Upper bound of file handles kept open by multi-file formats. Files
     /// beyond it are opened for each read and closed again.
@@ -200,6 +197,6 @@ pub struct OpenOptions {
 
 impl Default for OpenOptions {
     fn default() -> Self {
-        Self { mmap: false, parallelism: Parallelism::Caller, max_open_files: 64 }
+        Self { parallelism: Parallelism::Caller, max_open_files: 64 }
     }
 }

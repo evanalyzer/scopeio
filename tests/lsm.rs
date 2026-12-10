@@ -24,7 +24,7 @@ use scopeio::{AssociatedKind, Plane};
 #[test]
 fn synthetic_file_matches_spec_truth() {
     let dir = root().join("tests/data/lsm");
-    let r = scopeio::open(&dir.join("synthetic.lsm")).unwrap();
+    let r = scopeio::open(dir.join("synthetic.lsm")).unwrap();
     assert_eq!(r.format().id, scopeio::FormatId::Lsm);
     let m = r.series_meta(0).unwrap();
     assert_eq!((m.size_c, m.size_z, m.size_t, m.significant_bits), (2, 3, 2, Some(12)));
@@ -44,4 +44,17 @@ fn synthetic_file_matches_spec_truth() {
 #[test]
 fn corrupt_files_do_not_panic() {
     common::corrupt_sweep(&root().join("tests/data/lsm/synthetic.lsm"), 7);
+}
+
+#[test]
+fn oversized_uncompressed_thumbnail_is_refused_before_allocating() {
+    // Fuzzer finding: the thumbnail IFD claims 143523882 x 2 RGB pixels
+    // (861 MB) in three 4-byte strips. It was decoded into zero-filled
+    // buffers for seconds; now the stored size is checked first.
+    let r = scopeio::open(root().join("tests/data/fuzz/tiff/timeout-ac2b8a28a83097dd9b8ff16a2c6ef3f952855a85")).unwrap();
+    assert_eq!(r.associated_images(), [AssociatedKind::Thumbnail]);
+    let start = std::time::Instant::now();
+    let err = r.read_associated(&AssociatedKind::Thumbnail, &Default::default()).unwrap_err();
+    assert!(matches!(err, scopeio::Error::Corrupt(_)), "{err}");
+    assert!(start.elapsed() < std::time::Duration::from_secs(1), "{:?}", start.elapsed());
 }

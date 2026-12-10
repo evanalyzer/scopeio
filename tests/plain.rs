@@ -31,19 +31,19 @@ fn synthetic_samples_match_spec_truth() {
     let truth = read_tsv(&sample("truth.tsv"));
     assert!(truth.len() >= 10);
     for t in truth {
-        let r = scopeio::open(&sample(&t["file"])).unwrap();
+        let r = scopeio::open(sample(&t["file"])).unwrap();
         let got = decode_level(r.as_ref(), 0, 0).unwrap().pixels;
         assert_eq!(crc(&got), t["crc32"], "{}", t["file"]);
     }
 }
 
 fn meta(name: &str) -> scopeio::SeriesMeta {
-    scopeio::open(&sample(name)).unwrap().series_meta(0).unwrap().clone()
+    scopeio::open(sample(name)).unwrap().series_meta(0).unwrap().clone()
 }
 
 #[test]
 fn metadata() {
-    let id = |name: &str| scopeio::open(&sample(name)).unwrap().format().id;
+    let id = |name: &str| scopeio::open(sample(name)).unwrap().format().id;
     assert_eq!(
         (id("rgb8.png"), id("rgb8.jpg"), id("rgb8.jp2"), id("gray16.j2k")),
         (FormatId::Png, FormatId::Jpeg, FormatId::Jpeg2000, FormatId::Jpeg2000)
@@ -66,7 +66,7 @@ fn metadata() {
 #[test]
 fn regions_equal_crops_of_full_image() {
     for name in ["rgb8.png", "rgb16.png", "rgb8_interlaced.png", "gray1.png", "gray2_interlaced.png", "gray8.jpg", "rgb8.jp2", "gray16.j2k"] {
-        let r = scopeio::open(&sample(name)).unwrap();
+        let r = scopeio::open(sample(name)).unwrap();
         let m = r.series_meta(0).unwrap();
         let (w, h) = (m.levels[0].size_x, m.levels[0].size_y);
         let px = m.samples_per_pixel as usize * m.pixel_type.bytes();

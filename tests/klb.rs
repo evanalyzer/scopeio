@@ -29,7 +29,7 @@ fn sample(name: &str) -> std::path::PathBuf {
 #[test]
 fn synthetic_files_match_truth() {
     for t in read_tsv(&sample("truth.tsv")) {
-        let r = scopeio::open(&sample(&t["file"])).unwrap();
+        let r = scopeio::open(sample(&t["file"])).unwrap();
         assert_eq!(r.format().id, FormatId::Klb, "{}", t["file"]);
         assert_eq!(crc(&decode_level(r.as_ref(), 0, 0).unwrap().pixels), t["crc32"], "{}", t["file"]);
     }
@@ -37,7 +37,7 @@ fn synthetic_files_match_truth() {
 
 #[test]
 fn synthetic_metadata_and_regions() {
-    let r = scopeio::open(&sample("stack.klb")).unwrap();
+    let r = scopeio::open(sample("stack.klb")).unwrap();
     let m = r.series_meta(0).unwrap();
     assert_eq!((m.size_c, m.size_z, m.size_t, m.pixel_type, m.levels[0].tile), (2, 3, 2, PixelType::U16, Some((4, 3))));
     assert_eq!((m.physical_size.x_nm, m.physical_size.z_nm, m.time_increment_s), (Some(500.0), Some(2000.0), Some(2.5)));
@@ -48,7 +48,7 @@ fn synthetic_metadata_and_regions() {
     let v = |x: u64, y: u64| ((x * 1000 + y * 77 + 2 * 3000 + 20000 + 11) % 65536) as u16;
     let want: Vec<u8> = (2..4).flat_map(|y| (3..6).flat_map(move |x| v(x, y).to_le_bytes())).collect();
     assert_eq!(px.as_bytes(), want.as_slice());
-    let r = scopeio::open(&sample("int8.klb")).unwrap();
+    let r = scopeio::open(sample("int8.klb")).unwrap();
     assert_eq!((r.series_meta(0).unwrap().size_c, r.series_meta(0).unwrap().pixel_type), (3, PixelType::I8));
 }
 

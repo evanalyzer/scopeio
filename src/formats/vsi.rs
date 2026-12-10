@@ -497,6 +497,8 @@ impl Backend for Vsi {
             let (Some(thumb), Some(tiff)) = (&self.thumbnail, &self.tiff) else {
                 return Err(Error::OutOfRange("no thumbnail".into()));
             };
+            // A corrupt size would otherwise allocate up to the associated-image cap.
+            thumb.check_uncompressed_size(tiff)?;
             let region = Region::new(0, 0, thumb.width as u64, thumb.height as u64);
             return native_image(region, thumb.samples_out, thumb.pixel_type, |sink| {
                 let samples = if thumb.samples_out == 1 { Samples::One(0) } else { Samples::All };

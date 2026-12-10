@@ -31,7 +31,7 @@ fn synthetic_files_match_spec_truth() {
     for t in read_tsv(&sample("truth.tsv")) {
         let series: usize = t["series"].parse().unwrap();
         let level: usize = t["level"].parse().unwrap();
-        let got = scopeio::open(&sample(&t["file"])).and_then(|r| {
+        let got = scopeio::open(sample(&t["file"])).and_then(|r| {
             if level == 0 { decode(r.as_ref()).map(|d| d[series].pixels.clone()) } else { decode_level(r.as_ref(), series, level).map(|s| s.pixels) }
         });
         match got {
@@ -45,7 +45,7 @@ fn synthetic_files_match_spec_truth() {
 
 #[test]
 fn synthetic_metadata() {
-    let r = scopeio::open(&sample("mosaic_bgr24.czi")).unwrap();
+    let r = scopeio::open(sample("mosaic_bgr24.czi")).unwrap();
     assert_eq!(r.format().id, scopeio::FormatId::Czi);
     let m = r.series_meta(0).unwrap();
     assert_eq!((m.samples_per_pixel, m.levels.len()), (3, 2));
@@ -53,7 +53,7 @@ fn synthetic_metadata() {
     assert_eq!(m.physical_size.x_nm, Some(500.0));
     assert!(r.associated_images().is_empty());
 
-    let s = scopeio::open(&sample("scenes_zstd.czi")).unwrap();
+    let s = scopeio::open(sample("scenes_zstd.czi")).unwrap();
     assert_eq!(s.series_count(), 3);
     let names: Vec<_> = (0..3).map(|i| s.series_meta(i).unwrap().name.clone().unwrap_or_default()).collect();
     assert_eq!(names, ["A1 H=0", "B2 H=0", "B2 H=1"]);
@@ -62,7 +62,7 @@ fn synthetic_metadata() {
     assert_eq!(m.channels[1].name.as_deref(), Some("FITC"));
     assert_eq!(m.channels[1].color, Some([0, 255, 0, 255]));
 
-    let c = scopeio::open(&sample("chunked_time.czi")).unwrap();
+    let c = scopeio::open(sample("chunked_time.czi")).unwrap();
     let m = c.series_meta(0).unwrap();
     assert_eq!((m.size_t, m.time_increment_s), (3, Some(2.5)));
     assert_eq!(c.plane_meta(0, Plane::new(0, 0, 2)).unwrap().delta_t_s, Some(5.0));
@@ -71,7 +71,7 @@ fn synthetic_metadata() {
 
 #[test]
 fn multi_file_document() {
-    let r = scopeio::open(&sample("multipart.czi")).unwrap();
+    let r = scopeio::open(sample("multipart.czi")).unwrap();
     let m = r.series_meta(0).unwrap();
     assert_eq!((m.size_t, m.pixel_type), (3, scopeio::PixelType::U8));
     // TimeStamps read from part 1.
@@ -79,7 +79,7 @@ fn multi_file_document() {
     // An attachment naming an absent part is read from the master.
     let original = r.original_metadata(0).unwrap();
     assert!(original.pairs.iter().any(|(k, v)| k == "Attachment Profile" && v == "CZPRF"));
-    assert!(matches!(scopeio::open(&sample("multipart (1).czi")), Err(scopeio::Error::UnsupportedVariant(_))));
+    assert!(matches!(scopeio::open(sample("multipart (1).czi")), Err(scopeio::Error::UnsupportedVariant(_))));
 
     // Without part 2 the other planes stay readable.
     let dir = std::env::temp_dir().join(format!("scopeio-czi-parts-{}", std::process::id()));
@@ -87,7 +87,7 @@ fn multi_file_document() {
     for name in ["multipart.czi", "multipart (1).czi"] {
         std::fs::copy(sample(name), dir.join(name)).unwrap();
     }
-    let r = scopeio::open(&dir.join("multipart.czi")).unwrap();
+    let r = scopeio::open(dir.join("multipart.czi")).unwrap();
     let mut req = scopeio::RegionRequest::new(0, 0, scopeio::Region::new(0, 0, 6, 5));
     req.t = 1;
     assert!(r.read_region(&req).is_ok());
