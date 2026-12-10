@@ -22,8 +22,10 @@ crate-type = ["cdylib"]
 
 [features]
 # One abi3 wheel per platform serves CPython 3.10 and later. Free-threaded
-# CPython (3.14t) has no stable ABI before 3.15: its wheels are built with
-# `--no-default-features` (see the wheels job in .github/workflows/ci.yml).
+# CPython (3.14t) has no stable ABI before 3.15; PyO3 ignores abi3 for such
+# interpreters, so a plain `pip install .` on 3.14t builds a cpython-314t
+# module. The wheels job in .github/workflows/ci.yml passes
+# `--no-default-features` for its 3.14t wheels only to make that explicit.
 default = ["abi3"]
 abi3 = ["pyo3/abi3-py310"]
 
