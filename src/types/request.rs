@@ -13,9 +13,14 @@
 use crate::Region;
 
 /// Channels and samples a read returns.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
 #[non_exhaustive]
 pub enum ChannelSelect {
+    /// Every channel of the series, each with all its samples, stacked in
+    /// channel order: an RGB image gives 3 output channels, a 4-channel
+    /// fluorescence image 4. The default.
+    #[default]
+    All,
     /// One channel as stored: gray, or a colour image with all its samples.
     Channel(u32),
     /// One sample of a colour channel as a gray image (e.g. only green),
@@ -31,12 +36,6 @@ pub enum ChannelSelect {
     /// `samples: vec![0, 2]` with `Layout::Chw` gives a [2, H, W] red and
     /// blue tensor. 1 to 4 samples.
     Samples { channel: u32, samples: Vec<u8> },
-}
-
-impl Default for ChannelSelect {
-    fn default() -> Self {
-        ChannelSelect::Channel(0)
-    }
 }
 
 /// Memory layout of output buffers.
@@ -125,8 +124,8 @@ pub struct RegionRequest {
 }
 
 impl RegionRequest {
-    /// Request for `region` of channel 0, z 0, t 0 at `level` of `series`,
-    /// with default output.
+    /// Request for `region` of all channels, z 0, t 0 at `level` of
+    /// `series`, with default output.
     pub fn new(series: usize, level: usize, region: Region) -> Self {
         Self { series, level, region, ..Default::default() }
     }

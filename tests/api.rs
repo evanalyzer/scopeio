@@ -87,6 +87,25 @@ fn hwc_and_chw_hold_the_same_values() {
 }
 
 #[test]
+fn all_channels_is_the_default_and_equals_the_explicit_list() {
+    assert_eq!(ChannelSelect::default(), ChannelSelect::All);
+    // An RGB image (1 channel x 3 samples) and a 3-channel gray image.
+    for (file, size_c, out_channels) in [("tests/data/tiff/same_rgb16_le_chunky.tif", 1, 3), ("tests/data/tiff/gray3_planar.tif", 3, 3)] {
+        let r = open(file);
+        assert_eq!(r.series_meta(0).unwrap().size_c, size_c, "{file}");
+        for layout in [Layout::Hwc, Layout::Chw] {
+            let spec = OutputSpec { layout, ..Default::default() };
+            let req = RegionRequest { output: spec, ..RegionRequest::new(0, 0, full(r.as_ref(), 0)) };
+            assert_eq!(r.output_shape(&req).unwrap().channels, out_channels, "{file}");
+            let all = r.read_region(&req).unwrap();
+            let explicit = read(r.as_ref(), ChannelSelect::Channels((0..size_c).collect()), spec);
+            assert_eq!(all.channels, out_channels, "{file}");
+            assert_eq!(all, explicit, "{file} {layout:?}");
+        }
+    }
+}
+
+#[test]
 fn channels_selection_matches_single_channels() {
     let r = open("tests/data/tiff/gray3_planar.tif");
     let stacked = read(r.as_ref(), ChannelSelect::Channels(vec![2, 0]), OutputSpec { layout: Layout::Chw, ..Default::default() });

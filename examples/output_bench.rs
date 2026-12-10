@@ -41,7 +41,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let z: u32 = rest.first().map(|v| v.parse()).transpose()?.unwrap_or(0);
     let reader = scopeio::open(path.as_ref())?;
     let mut req = RegionRequest::new(0, 0, Region::new(x, y, w, h));
-    req.z = z;
+    (req.z, req.channels) = (z, ChannelSelect::Channel(0));
     let plane = (w * h) as usize;
     let start = std::time::Instant::now();
     let read_s;

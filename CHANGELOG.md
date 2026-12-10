@@ -6,7 +6,19 @@ log.
 
 ## Unreleased
 
+### Breaking changes
+
+- `ChannelSelect::default()` is now the new `ChannelSelect::All` (was
+  `Channel(0)`), so `RegionRequest::new` and `RegionRequest::default()`
+  read every channel of the series. For single-channel files nothing
+  changes; for multichannel files set `channels = ChannelSelect::Channel(0)`
+  to keep the old output.
+
 ### Added
+
+- `ChannelSelect::All`: every channel of the series, each with all its
+  samples (an RGB image gives 3 output channels, a 4-channel fluorescence
+  image 4). Same decoding path and output as `Channels(0..size_c)`.
 
 - Mass spectrometry imaging settings: `SeriesMeta::mass_spectrometry` with
   the new `MassSpectrometryMeta` (technique, ion polarity, primary ion,

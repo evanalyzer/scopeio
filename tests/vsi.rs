@@ -19,7 +19,7 @@ fn matches_reference_readers() {
 }
 
 use common::{crc, decode, read_tsv, root};
-use scopeio::{AssociatedKind, OutputSpec, Region, RegionRequest};
+use scopeio::{AssociatedKind, ChannelSelect, OutputSpec, Region, RegionRequest};
 
 fn sample(name: &str) -> std::path::PathBuf {
     root().join("tests/data/vsi").join(name)
@@ -47,7 +47,8 @@ fn synthetic_metadata_levels_and_thumbnail() {
     assert_eq!(names, [Some("DAPI"), Some("FITC")]);
     assert_eq!((m.levels[1].size_x, m.levels[1].size_y, m.levels[1].downsample), (75, 50, 2.0));
     // Level 1 holds (x + y + c) % 7; its grid origin is level 0's halved.
-    let req = RegionRequest::new(0, 1, Region::new(0, 0, 4, 1));
+    let mut req = RegionRequest::new(0, 1, Region::new(0, 0, 4, 1));
+    req.channels = ChannelSelect::Channel(0);
     let px: Vec<u16> = r.read_region(&req).unwrap().into_vec().unwrap();
     assert_eq!(px, [0, 1, 2, 3]);
     assert_eq!(r.associated_images(), [AssociatedKind::Thumbnail]);
