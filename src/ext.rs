@@ -92,20 +92,24 @@ pub trait ImageReaderExt: ImageReader {
     /// # Errors
     ///
     /// Returns [`Error::MissingMetadata`] if the series has no physical
-    /// pixel size, [`Error::OutOfRange`] if `series` does not exist or
-    /// `nm_per_px` is not a positive number.
+    /// pixel size, [`Error::OutOfRange`] if `series` does not exist, has no
+    /// levels, or `nm_per_px` is not a positive number.
     fn level_for_resolution(&self, series: usize, nm_per_px: f64) -> Result<(usize, f64)> {
         if !(nm_per_px.is_finite() && nm_per_px > 0.0) {
             return Err(Error::OutOfRange(format!("target pixel size {nm_per_px} nm")));
         }
         let meta = self.series_meta(series)?;
+        // Same error kind as `SeriesMeta::level` for a missing level.
+        let Some(first) = meta.levels.first() else {
+            return Err(Error::OutOfRange(format!("series {series} has no levels")));
+        };
         let base = [meta.physical_size.x_nm, meta.physical_size.y_nm]
             .into_iter()
             .flatten()
             .find(|v| v.is_finite() && *v > 0.0)
             .ok_or_else(|| Error::MissingMetadata(format!("series {series} has no physical pixel size")))?;
         let size = |downsample: f64| base * if downsample.is_finite() && downsample > 0.0 { downsample } else { 1.0 };
-        let mut best = (0, size(meta.levels.first().map_or(1.0, |l| l.downsample)));
+        let mut best = (0, size(first.downsample));
         for (i, level) in meta.levels.iter().enumerate().skip(1) {
             let px = size(level.downsample);
             if px <= nm_per_px * (1.0 + RESOLUTION_EPS) && px > best.1 {
@@ -263,7 +267,70 @@ fn box_filter<T: Sample>(src: &[T], g: &Geometry) -> Vec<T> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ColorOrder;
+    use crate::pixel::Sink;
+    use crate::reader::{Backend, Reader};
+    use crate::{ColorOrder, FormatId, FormatInfo, LevelMeta, OriginalMeta, PixelType, Region, SeriesMeta};
+
+    static FAKE_FORMAT: FormatInfo = FormatInfo::new(FormatId::Bmp, "fake", "1");
+
+    /// In-memory backend: u8 pixels computed from their position, levels
+    /// and channels given by the test.
+    struct Fake {
+        series: Vec<SeriesMeta>,
+    }
+
+    /// Sample `s` of channel `c` at (`x`, `y`) of `level`.
+    fn value(level: u64, c: u64, s: u64, x: u64, y: u64) -> u8 {
+        ((x * 7 + y * 13 + c * 31 + s * 57 + level * 3) % 251) as u8
+    }
+
+    impl Backend for Fake {
+        fn format(&self) -> &'static FormatInfo {
+            &FAKE_FORMAT
+        }
+
+        fn series(&self) -> &[SeriesMeta] {
+            &self.series
+        }
+
+        fn original_metadata(&self, _series: usize) -> Result<OriginalMeta> {
+            Ok(OriginalMeta::default())
+        }
+
+        fn read_native(&self, series: usize, level: usize, plane: Plane, region: Region, sink: &mut Sink) -> Result<()> {
+            let spp = self.series[series].samples_per_pixel as u64;
+            let mut row = Vec::with_capacity((region.width * spp) as usize);
+            for r in 0..region.height {
+                row.clear();
+                for x in region.x..region.x + region.width {
+                    row.extend((0..spp).map(|s| value(level as u64, plane.c as u64, s, x, region.y + r)));
+                }
+                sink.put(r as usize, 0, &row);
+            }
+            Ok(())
+        }
+    }
+
+    /// Width, height and tile size of a level.
+    type LevelSpec = (u64, u64, Option<(u32, u32)>);
+
+    /// One u8 series with `size_c` channels of `spp` samples and the given
+    /// levels; downsample from the widths.
+    fn fake(levels: &[LevelSpec], size_c: u32, spp: u8) -> Reader<Fake> {
+        let base = levels.first().map_or(1, |l| l.0) as f64;
+        let levels = levels
+            .iter()
+            .map(|&(size_x, size_y, tile)| {
+                let mut l = LevelMeta::default();
+                (l.size_x, l.size_y, l.tile, l.downsample) = (size_x, size_y, tile, base / size_x as f64);
+                l
+            })
+            .collect();
+        let mut meta = SeriesMeta::default();
+        (meta.size_c, meta.size_z, meta.size_t, meta.pixel_type, meta.samples_per_pixel, meta.levels) = (size_c, 1, 1, PixelType::U8, spp, levels);
+        meta.physical_size.x_nm = Some(250.0);
+        Reader(Fake { series: vec![meta] })
+    }
 
     fn image(data: PixelBuf, width: u64, height: u64, channels: u32, layout: Layout) -> ImageBuf {
         ImageBuf { data, width, height, channels, layout, color_order: ColorOrder::Rgb }
@@ -302,5 +369,20 @@ mod tests {
         // 13 x 7 u8 = 91 bytes.
         assert!(matches!(thumbnail(reader.as_ref(), 0, 4, 90), Err(Error::OutOfRange(_))));
         assert_eq!(thumbnail(reader.as_ref(), 0, 4, 91).unwrap().width, 4);
+    }
+
+    #[test]
+    fn level_for_resolution_picks_coarsest_sufficient_level() {
+        let r = fake(&[(1000, 800, None), (250, 200, None), (63, 50, None)], 1, 1);
+        assert_eq!(r.level_for_resolution(0, 1000.0).unwrap(), (1, 1.0));
+        assert_eq!(r.level_for_resolution(0, 2000.0).unwrap(), (1, 0.5));
+        assert_eq!(r.level_for_resolution(0, 100.0).unwrap(), (0, 2.5));
+    }
+
+    #[test]
+    fn level_for_resolution_fails_without_levels() {
+        let r = fake(&[], 1, 1);
+        let err = r.level_for_resolution(0, 1000.0).unwrap_err();
+        assert!(matches!(&err, Error::OutOfRange(m) if m.contains("no levels")), "{err}");
     }
 }

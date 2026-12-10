@@ -64,7 +64,8 @@ log.
   (a whole plane of a level), `thumbnail` (the smallest sufficient level
   or the stored thumbnail, box-filtered to a given longer side; refuses
   levels above `THUMBNAIL_MAX_BYTES`, 256 MiB) and `level_for_resolution`
-  (the level for a target pixel size and the remaining scale factor).
+  (the level for a target pixel size and the remaining scale factor;
+  `OutOfRange` for a series without levels).
 - `Error::MissingMetadata`, returned when an operation needs metadata the
   file lacks (the physical pixel size for `level_for_resolution`).
 - The README examples are complete programs and compiled as doc tests
