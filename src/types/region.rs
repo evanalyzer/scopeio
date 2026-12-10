@@ -47,6 +47,26 @@ impl Region {
     /// // `level` has downsample 4.
     /// assert_eq!(Region::from_level0(Region::new(10, 20, 100, 100), &level), Region::new(2, 5, 26, 25));
     /// ```
+    ///
+    /// A region entirely outside the level clips to zero width or height
+    /// (its origin moves to the level's edge). [`ImageReader::read_region`]
+    /// rejects such a region with [`Error::OutOfRange`], so check for it
+    /// before reading:
+    ///
+    /// ```
+    /// # use scopeio::{LevelMeta, Region};
+    /// # let mut level = LevelMeta::default();
+    /// # (level.size_x, level.size_y, level.downsample) = (500, 400, 4.0);
+    /// // Level 0 is 2000 x 1600 pixels; this region lies beyond it.
+    /// let r = Region::from_level0(Region::new(5000, 0, 100, 100), &level);
+    /// if r.width == 0 || r.height == 0 {
+    ///     // Nothing of the level to read.
+    /// }
+    /// assert_eq!(r, Region::new(500, 0, 0, 25));
+    /// ```
+    ///
+    /// [`ImageReader::read_region`]: crate::ImageReader::read_region
+    /// [`Error::OutOfRange`]: crate::Error::OutOfRange
     pub fn from_level0(region: Region, level: &LevelMeta) -> Region {
         let ds = factor(level);
         let (x0, x1) = outward(region.x, region.width, 1.0 / ds);

@@ -42,7 +42,9 @@ log.
   `Region::to_level0(&LevelMeta)` convert between level-0 pixels and
   pixels of a pyramid level, using `downsample` and rounding outward so
   the result covers the original. Documented that a request's region is
-  in pixels of the requested level (OpenSlide uses level-0 coordinates).
+  in pixels of the requested level (OpenSlide uses level-0 coordinates),
+  and that a level-0 region entirely outside the level clips to zero width
+  or height, which `read_region` rejects (check `width == 0 || height == 0`).
 - Crate docs: the index type scheme of the public API (`usize` series
   and levels, `u32` c / z / t and tiles, `u64` pixel coordinates, `u8`
   samples), and on `RegionRequest` / `TileRequest` how `Plane { c, z, t }`
