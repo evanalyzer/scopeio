@@ -70,7 +70,10 @@ log.
   about 32 MiB), so memory is about one band plus the thumbnail whatever
   the level's size: a large image without a pyramid (e.g. a 20000 x 20000
   RGB TIFF) gets a thumbnail too. `THUMBNAIL_MAX_BYTES` (256 MiB) caps band
-  plus thumbnail, no longer the whole level; the name stays.
+  plus thumbnail, no longer the whole level; the name stays. The stored
+  thumbnail is used only if its aspect ratio is within 1 % of level 0's,
+  so a cropped or padded one (or an overview of the whole glass slide)
+  no longer replaces the image.
 - `Error::MissingMetadata`, returned when an operation needs metadata the
   file lacks (the physical pixel size for `level_for_resolution`).
 - The README examples are complete programs and compiled as doc tests

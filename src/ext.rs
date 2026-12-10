@@ -27,6 +27,10 @@ const THUMBNAIL_BAND_BYTES: u64 = 32 << 20;
 /// Relative tolerance when comparing pixel sizes, for floating-point noise.
 const RESOLUTION_EPS: f64 = 1e-6;
 
+/// Largest relative difference between the aspect ratio of a stored
+/// thumbnail and level 0 for [`ImageReaderExt::thumbnail`] to use it.
+const THUMBNAIL_ASPECT_TOLERANCE: f64 = 0.01;
+
 /// Shortcuts for common reads, implemented for every [`ImageReader`]
 /// (including `Arc<dyn ImageReader>`); import the trait to use them.
 ///
@@ -69,7 +73,9 @@ pub trait ImageReaderExt: ImageReader {
     /// ([`AssociatedKind::Thumbnail`]) is used instead if the file has a
     /// single series and the stored image is at least `max_side` pixels on
     /// its longer side, with the same number of output channels and pixel
-    /// type as the series.
+    /// type as the series and an aspect ratio (width / height) within 1 %
+    /// of level 0's; a stored thumbnail that is cropped or padded, or
+    /// shows only part of the slide, is ignored.
     ///
     /// # Errors
     ///
@@ -169,6 +175,7 @@ fn thumbnail<R: ImageReader + ?Sized>(reader: &R, series: usize, max_side: u64, 
         && longer(stored.width, stored.height) >= max_side
         && stored.channels == shape.channels
         && stored.data.pixel_type() == shape.pixel_type
+        && same_aspect((stored.width, stored.height), (meta.levels[0].size_x, meta.levels[0].size_y))
     {
         return shrink(stored, max_side);
     }
@@ -249,6 +256,16 @@ fn alloc<T: Sample>(len: usize) -> Result<Vec<T>> {
     v.try_reserve_exact(len).map_err(|_| Error::OutOfRange(format!("buffer of {len} samples cannot be allocated")))?;
     v.resize(len, T::default());
     Ok(v)
+}
+
+/// Whether images of size `a` and `b` (width, height) have aspect ratios
+/// within [`THUMBNAIL_ASPECT_TOLERANCE`] of each other.
+fn same_aspect(a: (u64, u64), b: (u64, u64)) -> bool {
+    if a.1 == 0 || b.1 == 0 {
+        return false;
+    }
+    let ratio = |(w, h): (u64, u64)| w as f64 / h as f64;
+    (ratio(a) / ratio(b) - 1.0).abs() <= THUMBNAIL_ASPECT_TOLERANCE
 }
 
 /// Width and height scaled so the longer side is `max_side`, rounded, at
@@ -427,7 +444,7 @@ impl<'g, T: Sample> BoxFilter<'g, T> {
 mod tests {
     use super::*;
     use crate::pixel::Sink;
-    use crate::reader::{Backend, Reader};
+    use crate::reader::{Backend, NativeImage, Reader};
     use crate::{ColorOrder, FormatId, FormatInfo, LevelMeta, OriginalMeta, SeriesMeta};
     use std::sync::atomic::{AtomicU64, Ordering};
 
@@ -439,6 +456,8 @@ mod tests {
         series: Vec<SeriesMeta>,
         /// Height of the tallest region read.
         max_rows: AtomicU64,
+        /// Size of the stored thumbnail, if any.
+        thumb: Option<(u64, u64)>,
     }
 
     /// Sample `s` of channel `c` at (`x`, `y`) of `level`.
@@ -457,6 +476,21 @@ mod tests {
 
         fn original_metadata(&self, _series: usize) -> Result<OriginalMeta> {
             Ok(OriginalMeta::default())
+        }
+
+        fn associated_images(&self) -> &[AssociatedKind] {
+            if self.thumb.is_some() { &[AssociatedKind::Thumbnail] } else { &[] }
+        }
+
+        /// The stored thumbnail: pixels of "level 9", so they differ from
+        /// any level read.
+        fn read_associated_native(&self, kind: &AssociatedKind) -> Result<NativeImage> {
+            let (Some((w, h)), AssociatedKind::Thumbnail) = (self.thumb, kind) else {
+                return Err(Error::OutOfRange(format!("no associated image {kind:?}")));
+            };
+            let spp = self.series[0].samples_per_pixel;
+            let data = (0..h).flat_map(|y| (0..w).flat_map(move |x| (0..spp as u64).map(move |s| value(9, 0, s, x, y)))).collect();
+            Ok(NativeImage { width: w, height: h, samples_per_pixel: spp, pixel_type: crate::PixelType::U8, data })
         }
 
         fn read_native(&self, series: usize, level: usize, plane: Plane, region: Region, sink: &mut Sink) -> Result<()> {
@@ -492,7 +526,7 @@ mod tests {
         let mut meta = SeriesMeta::default();
         (meta.size_c, meta.size_z, meta.size_t, meta.pixel_type, meta.samples_per_pixel, meta.levels) = (size_c, 1, 1, PixelType::U8, spp, levels);
         meta.physical_size.x_nm = Some(250.0);
-        Reader(Fake { series: vec![meta], max_rows: AtomicU64::new(0) })
+        Reader(Fake { series: vec![meta], max_rows: AtomicU64::new(0), thumb: None })
     }
 
     /// The whole-image box filter `BoxFilter` replaced, as a reference:
@@ -648,5 +682,29 @@ mod tests {
         let r = fake(&[], 1, 1);
         let err = r.level_for_resolution(0, 1000.0).unwrap_err();
         assert!(matches!(&err, Error::OutOfRange(m) if m.contains("no levels")), "{err}");
+    }
+
+    #[test]
+    fn stored_thumbnail_is_used_only_with_matching_aspect() {
+        // Level 0 is 400 x 300 (4:3), no pyramid.
+        let with_thumb = |thumb| {
+            let mut r = fake(&[(400, 300, None)], 1, 3);
+            r.0.thumb = Some(thumb);
+            r
+        };
+        let plain = thumbnail(&fake(&[(400, 300, None)], 1, 3), 0, 64, u64::MAX, THUMBNAIL_BAND_BYTES).unwrap();
+        for (thumb, used) in
+            [((200, 150), true), ((200, 151), true), ((200, 149), true), ((200, 153), false), ((200, 100), false), ((300, 300), false)]
+        {
+            let r = with_thumb(thumb);
+            let got = thumbnail(&r, 0, 64, u64::MAX, THUMBNAIL_BAND_BYTES).unwrap();
+            let stored = r.read_associated(&AssociatedKind::Thumbnail, &Default::default()).unwrap();
+            if used {
+                assert_eq!(got, shrink(stored, 64).unwrap(), "{thumb:?} should be used");
+            } else {
+                assert_eq!(got, plain, "{thumb:?} should be ignored");
+            }
+        }
+        assert!(same_aspect((400, 300), (4, 3)) && !same_aspect((1, 0), (1, 1)) && !same_aspect((1, 1), (1, 0)));
     }
 }

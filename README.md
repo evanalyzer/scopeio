@@ -142,7 +142,8 @@ use scopeio::{ImageReaderExt, Plane};
 fn main() -> scopeio::Result<()> {
     let reader = scopeio::open("slide.svs")?;
     // Overview with the longer side 512 px: the smallest sufficient pyramid
-    // level (or the stored thumbnail, if large enough), box-filtered.
+    // level (or the stored thumbnail, if large enough and of the same
+    // aspect ratio), box-filtered.
     let thumb = reader.thumbnail(0, 512)?;
     // The level for 1 µm/px and the scale still to apply to it.
     let (level, scale) = reader.level_for_resolution(0, 1000.0)?;
