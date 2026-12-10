@@ -105,5 +105,12 @@ pub use pixel::Pixel;
 pub use reader::ImageReader;
 pub use types::*;
 
+/// The `ndarray` version [`ImageBuf::into_ndarray`] returns arrays of.
 #[cfg(feature = "ndarray")]
 pub use ndarray;
+
+/// Compiles the README examples as doc tests. They use the optional
+/// `ndarray` feature, so they run with it (`--all-features` in CI).
+#[cfg(all(doctest, feature = "ndarray"))]
+#[doc = include_str!("../README.md")]
+pub struct ReadmeDoctests;

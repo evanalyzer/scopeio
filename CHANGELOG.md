@@ -60,6 +60,8 @@ log.
   (the level for a target pixel size and the remaining scale factor).
 - `Error::MissingMetadata`, returned when an operation needs metadata the
   file lacks (the physical pixel size for `level_for_resolution`).
+- The README examples are complete programs and compiled as doc tests
+  (with the `ndarray` feature, as in `cargo test --all-features`).
 - Mass spectrometry imaging settings: `SeriesMeta::mass_spectrometry` with
   the new `MassSpectrometryMeta` (technique, ion polarity, primary ion,
   primary energy, probe current, analyser), `MassSpectrometryTechnique`
