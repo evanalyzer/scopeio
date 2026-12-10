@@ -81,6 +81,13 @@ log.
 
 ### Fixed
 
+- serde_json 1.0.157 (minimum raised from 1): crafted JSON metadata
+  (OME-Zarr `.zattrs` / `.zarray` / `zarr.json`, Micro-Manager, ScanImage,
+  Panta Rhei) could bypass serde_json's nesting limit through a
+  `"$serde_json::private::RawValue"` key and overflow the stack, aborting
+  the process (RUSTSEC-2026-0650). The other advisories fixed by this
+  release (RUSTSEC-2026-0649, RawValue from a Map; RUSTSEC-2026-0659,
+  bool map keys) do not affect scopeio, which parses into `Value` only.
 - IN Cell reader, MetaXpress 6.7 `.xdce` files (IN Carta layout): channels
   were unnamed and are now named after their filters. The exposure is now
   read per image, and MetaXpress's `time="14" unit=".89"` as 14.89 ms (was
