@@ -5,7 +5,7 @@
 
 import os
 from types import TracebackType
-from typing import Any, Literal, Sequence, final
+from typing import Any, Literal, Sequence, SupportsIndex, final
 
 import numpy as np
 import numpy.typing as npt
@@ -58,6 +58,8 @@ _ColorOrder = Literal["rgb", "bgr"]
 # A conversion name ("native", "normalized", "significant_bits",
 # "normalized_shifted") or a NumPy dtype: float32 or the stored dtype.
 _DType = str | npt.DTypeLike
+# Channel or sample indexes: Python or NumPy ints, sequences or 1-D arrays of them.
+_Indexes = SupportsIndex | Sequence[SupportsIndex] | npt.NDArray[np.integer[Any]]
 _DTypeName = Literal["uint8", "int8", "uint16", "int16", "uint32", "int32", "float32", "float64"]
 
 def open(path: _Path, *, max_open_files: int = 64) -> Reader:
@@ -113,8 +115,8 @@ class Reader:
         level: int = 0,
         z: int = 0,
         t: int = 0,
-        channels: int | Sequence[int] | None = None,
-        samples: int | Sequence[int] | None = None,
+        channels: _Indexes | None = None,
+        samples: _Indexes | None = None,
         layout: _Layout = "hwc",
         color_order: _ColorOrder = "rgb",
         dtype: _DType | None = None,
@@ -135,8 +137,8 @@ class Reader:
         level: int = 0,
         z: int = 0,
         t: int = 0,
-        channels: int | Sequence[int] | None = None,
-        samples: int | Sequence[int] | None = None,
+        channels: _Indexes | None = None,
+        samples: _Indexes | None = None,
         layout: _Layout = "hwc",
         color_order: _ColorOrder = "rgb",
         dtype: _DType | None = None,
@@ -159,8 +161,8 @@ class Reader:
         level: int = 0,
         z: int = 0,
         t: int = 0,
-        channels: int | Sequence[int] | None = None,
-        samples: int | Sequence[int] | None = None,
+        channels: _Indexes | None = None,
+        samples: _Indexes | None = None,
         layout: _Layout = "hwc",
         color_order: _ColorOrder = "rgb",
         dtype: _DType | None = None,

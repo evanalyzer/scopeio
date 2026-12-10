@@ -60,7 +60,7 @@ use `.squeeze()` for a 2-D array.
 
 | Option | Values |
 |---|---|
-| `channels` | channel index or a list, e.g. `[0, 1, 2]` stacked into one array; default: every channel |
+| `channels` | channel index or a list, e.g. `[0, 1, 2]` stacked into one array; default: every channel. NumPy integers and 1-D integer arrays work too |
 | `samples` | sample (0 red, 1 green, 2 blue) or list of samples of one colour channel (channel 0 unless `channels` names one) |
 | `layout` | `"hwc"` (OpenCV, scikit-image) or `"chw"` (PyTorch) |
 | `color_order` | `"rgb"` or `"bgr"` (OpenCV) |

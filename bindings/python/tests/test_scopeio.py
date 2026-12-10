@@ -147,6 +147,36 @@ def test_channel_stacking():
             r.read_region(channels=[0, 1], samples=0)
 
 
+def test_index_errors():
+    with scopeio.open(DATA / "tiff" / "gray3_planar.tif") as r:
+        with pytest.raises(ValueError, match=r"channel indexes must be >= 0, got -1"):
+            r.read_region(channels=-1)
+        with pytest.raises(ValueError, match=r"channel indexes must be >= 0, got -2"):
+            r.read_region(channels=[0, -2])
+        with pytest.raises(ValueError, match=r"channel indexes must be <= 4294967295, got 4294967296"):
+            r.read_region(channels=2**32)
+        with pytest.raises(ValueError, match=r"sample indexes must be >= 0, got -1"):
+            r.read_region(samples=-1)
+        with pytest.raises(ValueError, match=r"sample indexes must be <= 255, got 256"):
+            r.read_region(samples=[0, 256])
+        for bad in ("0", b"\x00", 1.5, [0, "1"], [0.0], np.array([[0]]), np.array([0.5]), {0: 1}):
+            with pytest.raises(TypeError, match="must be an int or a sequence of ints"):
+                r.read_region(channels=bad)
+        with pytest.raises(TypeError):
+            r.read_region(samples="0")
+
+
+def test_numpy_indexes():
+    with scopeio.open(DATA / "tiff" / "gray3_planar.tif") as r:
+        np.testing.assert_array_equal(r.read_region(channels=np.int64(2)), r.read_region(channels=2))
+        np.testing.assert_array_equal(r.read_region(channels=np.array([2, 0, 1])), r.read_region(channels=[2, 0, 1]))
+        np.testing.assert_array_equal(r.read_region(channels=np.array(1)), r.read_region(channels=1))
+        np.testing.assert_array_equal(r.read_region(channels=range(3)), r.read_region())
+    with scopeio.open(DATA / "tiff" / "same_rgb16_le_chunky.tif") as r:
+        np.testing.assert_array_equal(r.read_region(samples=np.array([0, 2])), r.read_region(samples=[0, 2]))
+        np.testing.assert_array_equal(r.read_region(samples=np.uint8(1)), r.read_region(samples=1))
+
+
 def test_default_reads_every_channel():
     with scopeio.open(DATA / "tiff" / "gray3_planar.tif") as r:
         planes = [r.read_region(channels=c)[..., 0] for c in range(3)]

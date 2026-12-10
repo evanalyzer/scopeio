@@ -14,7 +14,9 @@ log.
   colour orders, channel/sample selections and dtype conversions of the
   Rust API; optional `out=` buffer; every channel unless `channels` is
   given, like `ChannelSelect::All`; `dtype=` takes a conversion name or a
-  NumPy dtype, float32 or the stored one), the `ImageReaderExt` shortcuts
+  NumPy dtype, float32 or the stored one; `channels=` and `samples=` take
+  Python or NumPy ints, sequences or 1-D integer arrays, and name a
+  negative or too large index in a `ValueError`), the `ImageReaderExt` shortcuts
   `read_plane`, `thumbnail` and `level_for_resolution`,
   `LevelMeta.from_level0` / `to_level0`, read-only metadata classes with
   `to_dict()`, and a `ScopeioError` exception hierarchy (with

@@ -23,7 +23,7 @@ use numpy::{Element, IntoPyArray, PyArray3, PyArrayMethods, PyUntypedArray, PyUn
 use pyo3::exceptions::{PyMemoryError, PyTypeError, PyValueError};
 use pyo3::prelude::*;
 use pyo3::sync::PyOnceLock;
-use pyo3::types::{PyString, PyTuple};
+use pyo3::types::{PyBytes, PyString, PyTuple};
 use scopeio::{
     AssociatedKind, ChannelSelect, ColorOrder, ImageBuf, ImageReader, ImageReaderExt, Layout, OpenOptions, OutputShape, OutputSpec, OutputType,
     PixelBuf, PixelType, PixelViewMut, Plane, Region, RegionRequest, TileRequest,
@@ -533,16 +533,64 @@ enum OneOrMany<T> {
     Many(Vec<T>),
 }
 
-fn one_or_many<'py, T: for<'a> FromPyObject<'a, 'py> + Copy>(v: &Bound<'py, PyAny>, what: &str) -> PyResult<OneOrMany<T>> {
-    if let Ok(one) = v.extract::<T>() {
-        return Ok(OneOrMany::One(one));
+/// An int or a sequence of ints for `what` ("channels" or "samples"),
+/// each an index of at most `T::MAX`. Python and NumPy integers (anything
+/// with `__index__`) and sequences of them, e.g. lists or 1-D integer
+/// arrays, are accepted.
+///
+/// # Errors
+///
+/// ValueError for a negative or too large index; TypeError for anything
+/// else, including str and bytes.
+fn one_or_many<T: TryFrom<u64> + Copy>(v: &Bound<'_, PyAny>, what: &str, max: u64) -> PyResult<OneOrMany<T>> {
+    let not_ints = || PyTypeError::new_err(format!("{what} must be an int or a sequence of ints"));
+    if v.is_instance_of::<PyString>() || v.is_instance_of::<PyBytes>() {
+        return Err(not_ints());
     }
-    v.extract::<Vec<T>>().map(OneOrMany::Many).map_err(|_| PyTypeError::new_err(format!("{what} must be an int or a sequence of ints")))
+    if let Some(i) = as_index(v)? {
+        return check_index(&i, what, max).map(OneOrMany::One);
+    }
+    // Sequences, not mappings (a dict would iterate over its keys).
+    if !(v.hasattr("__len__")? && v.hasattr("__getitem__")?) || v.hasattr("keys")? {
+        return Err(not_ints());
+    }
+    let mut items = Vec::new();
+    for item in v.try_iter().map_err(|_| not_ints())? {
+        let i = as_index(&item?)?.ok_or_else(not_ints)?;
+        items.push(check_index(&i, what, max)?);
+    }
+    Ok(OneOrMany::Many(items))
+}
+
+/// `operator.index(v)`, or `None` if `v` is not an integer (NumPy arrays
+/// other than 0-d ones raise TypeError from `__index__`).
+fn as_index<'py>(v: &Bound<'py, PyAny>) -> PyResult<Option<Bound<'py, PyAny>>> {
+    if v.is_instance_of::<PyString>() || !v.hasattr("__index__")? {
+        return Ok(None);
+    }
+    match v.call_method0("__index__") {
+        Ok(i) => Ok(Some(i)),
+        Err(e) if e.is_instance_of::<PyTypeError>(v.py()) => Ok(None),
+        Err(e) => Err(e),
+    }
+}
+
+/// An index of `what` (a Python int) in 0..=`max`.
+fn check_index<T: TryFrom<u64>>(i: &Bound<'_, PyAny>, what: &str, max: u64) -> PyResult<T> {
+    let noun = what.trim_end_matches('s');
+    if i.lt(0)? {
+        return Err(PyValueError::new_err(format!("{noun} indexes must be >= 0, got {i}")));
+    }
+    let too_large = || PyValueError::new_err(format!("{noun} indexes must be <= {max}, got {i}"));
+    if i.gt(max)? {
+        return Err(too_large());
+    }
+    T::try_from(i.extract::<u64>()?).map_err(|_| too_large())
 }
 
 fn channel_select(channels: Option<&Bound<'_, PyAny>>, samples: Option<&Bound<'_, PyAny>>) -> PyResult<ChannelSelect> {
-    let channels = channels.filter(|c| !c.is_none()).map(|c| one_or_many::<u32>(c, "channels")).transpose()?;
-    let samples = samples.filter(|s| !s.is_none()).map(|s| one_or_many::<u8>(s, "samples")).transpose()?;
+    let channels = channels.filter(|c| !c.is_none()).map(|c| one_or_many::<u32>(c, "channels", u32::MAX as u64)).transpose()?;
+    let samples = samples.filter(|s| !s.is_none()).map(|s| one_or_many::<u8>(s, "samples", u8::MAX as u64)).transpose()?;
     Ok(match (channels, samples) {
         (None, None) => ChannelSelect::All,
         (Some(OneOrMany::One(c)), None) => ChannelSelect::Channel(c),
