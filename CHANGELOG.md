@@ -62,10 +62,15 @@ log.
   4-channel fluorescence image, and what `ChannelSelect::All` returns.
 - `ImageReaderExt`, implemented for every `ImageReader`: `read_plane`
   (a whole plane of a level), `thumbnail` (the smallest sufficient level
-  or the stored thumbnail, box-filtered to a given longer side; refuses
-  levels above `THUMBNAIL_MAX_BYTES`, 256 MiB) and `level_for_resolution`
-  (the level for a target pixel size and the remaining scale factor;
-  `OutOfRange` for a series without levels).
+  or the stored thumbnail, box-filtered to a given longer side) and
+  `level_for_resolution` (the level for a target pixel size and the
+  remaining scale factor;
+  `OutOfRange` for a series without levels). `thumbnail` streams the
+  level through the box filter in bands of rows (one row of tiles, or
+  about 32 MiB), so memory is about one band plus the thumbnail whatever
+  the level's size: a large image without a pyramid (e.g. a 20000 x 20000
+  RGB TIFF) gets a thumbnail too. `THUMBNAIL_MAX_BYTES` (256 MiB) caps band
+  plus thumbnail, no longer the whole level; the name stays.
 - `Error::MissingMetadata`, returned when an operation needs metadata the
   file lacks (the physical pixel size for `level_for_resolution`).
 - The README examples are complete programs and compiled as doc tests

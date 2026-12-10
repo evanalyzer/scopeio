@@ -152,10 +152,12 @@ fn main() -> scopeio::Result<()> {
 }
 ```
 
-`thumbnail` refuses (`OutOfRange`) to decode a level above
-`THUMBNAIL_MAX_BYTES` (256 MiB), e.g. a large image without a pyramid;
-`level_for_resolution` returns `Error::MissingMetadata` if the file has
-no physical pixel size.
+`thumbnail` reads the level in bands of rows (one row of tiles, or about
+32 MiB) and feeds each into the box filter, so a large image without a
+pyramid gets a thumbnail too, with memory for about one band plus the
+thumbnail. It refuses (`OutOfRange`) only if band plus thumbnail exceed
+`THUMBNAIL_MAX_BYTES` (256 MiB). `level_for_resolution` returns
+`Error::MissingMetadata` if the file has no physical pixel size.
 
 ### Typed access and ndarray
 
