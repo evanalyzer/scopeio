@@ -121,6 +121,28 @@ file dialog can be filtered without a list of its own:
 let ok = scopeio::supported_formats().iter().any(|f| f.matches_name("cells.ome.tif"));
 ```
 
+### Shortcuts
+
+`ImageReaderExt` (implemented for every reader; import it) covers common
+tasks:
+
+```rust
+use scopeio::{ImageReaderExt, Plane};
+
+// Overview with the longer side 512 px: the smallest sufficient pyramid
+// level (or the stored thumbnail, if large enough), box-filtered.
+let thumb = reader.thumbnail(0, 512)?;
+// The level for 1 µm/px and the scale still to apply to it.
+let (level, scale) = reader.level_for_resolution(0, 1000.0)?;
+// A whole plane of that level: channel 0, z 0, t 0.
+let plane = reader.read_plane(0, level, Plane::new(0, 0, 0))?;
+```
+
+`thumbnail` refuses (`OutOfRange`) to decode a level above
+`THUMBNAIL_MAX_BYTES` (256 MiB), e.g. a large image without a pyramid;
+`level_for_resolution` returns `Error::MissingMetadata` if the file has
+no physical pixel size.
+
 ### Typed access and ndarray
 
 `ImageBuf::data` is a `PixelBuf` enum with one variant per sample type.

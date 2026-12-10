@@ -90,6 +90,7 @@
 
 mod codecs;
 mod errors;
+mod ext;
 mod formats;
 mod io;
 mod pixel;
@@ -98,6 +99,7 @@ mod scratch;
 mod types;
 
 pub use errors::{Error, Result};
+pub use ext::{ImageReaderExt, THUMBNAIL_MAX_BYTES};
 pub use formats::{open, open_with, probe, supported_formats};
 pub use pixel::Pixel;
 pub use reader::ImageReader;

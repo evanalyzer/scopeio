@@ -53,6 +53,13 @@ log.
 - "Channels and samples" section in the README and crate docs: channel vs
   sample, `size_c` and `samples_per_pixel` for an RGB slide and a
   4-channel fluorescence image, and what `ChannelSelect::All` returns.
+- `ImageReaderExt`, implemented for every `ImageReader`: `read_plane`
+  (a whole plane of a level), `thumbnail` (the smallest sufficient level
+  or the stored thumbnail, box-filtered to a given longer side; refuses
+  levels above `THUMBNAIL_MAX_BYTES`, 256 MiB) and `level_for_resolution`
+  (the level for a target pixel size and the remaining scale factor).
+- `Error::MissingMetadata`, returned when an operation needs metadata the
+  file lacks (the physical pixel size for `level_for_resolution`).
 - Mass spectrometry imaging settings: `SeriesMeta::mass_spectrometry` with
   the new `MassSpectrometryMeta` (technique, ion polarity, primary ion,
   primary energy, probe current, analyser), `MassSpectrometryTechnique`
