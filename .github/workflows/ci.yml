@@ -161,6 +161,8 @@ jobs:
       - run: cargo clippy -p scopeio-py --all-targets -- -D warnings
       - run: python -m pip install . pytest
       - run: python -m pytest bindings/python/tests
+      - run: python -m pip install mypy
+      - run: python -m mypy.stubtest scopeio
 
   wheels:
     # One abi3 wheel per platform (CPython 3.10+). Wheels for the runner's

@@ -10,6 +10,43 @@ from typing import Any, Literal, Sequence, final
 import numpy as np
 import numpy.typing as npt
 
+__all__ = [
+    "ChannelMeta",
+    "CorruptFileError",
+    "DetectorMeta",
+    "DichroicMeta",
+    "ElectronMicroscopyMeta",
+    "EnvironmentMeta",
+    "ExperimenterMeta",
+    "FilterMeta",
+    "FormatInfo",
+    "LevelMeta",
+    "LightSourceMeta",
+    "MassSpectrometryMeta",
+    "MicroscopeMeta",
+    "MissingMetadataError",
+    "ObjectiveMeta",
+    "OriginalMeta",
+    "OutOfRangeError",
+    "OutputMismatchError",
+    "PhysicalSize",
+    "PlaneMeta",
+    "PlateMeta",
+    "Position",
+    "Reader",
+    "Roi",
+    "ScopeioError",
+    "SeriesMeta",
+    "Shape",
+    "UnsupportedFormatError",
+    "UnsupportedVariantError",
+    "WellSample",
+    "__version__",
+    "open",
+    "probe",
+    "supported_formats",
+]
+
 __version__: str
 
 _Path = str | os.PathLike[str]
@@ -43,7 +80,7 @@ class MissingMetadataError(ScopeioError): ...
 class Reader:
     """An open image file. Reads release the GIL; share one reader between threads."""
 
-    def __init__(self, path: _Path, max_open_files: int = 64) -> None: ...
+    def __new__(cls, path: str | os.PathLike[str], max_open_files: int = 64) -> Reader: ...
     @property
     def path(self) -> str: ...
     @property
