@@ -419,8 +419,13 @@ impl Reader {
     /// workers.
     /// The path is passed as is (not as `path`'s lossy string), so non-UTF-8
     /// paths survive.
-    fn __reduce__<'py>(&self, py: Python<'py>) -> (Bound<'py, pyo3::types::PyType>, (PathBuf, usize)) {
-        (py.get_type::<Reader>(), (self.path.clone(), self.max_open_files))
+    /// A closed reader cannot be pickled (ValueError), as the copy would
+    /// silently reopen the file.
+    fn __reduce__<'py>(&self, py: Python<'py>) -> PyResult<(Bound<'py, pyo3::types::PyType>, (PathBuf, usize))> {
+        if self.closed() {
+            return Err(PyValueError::new_err("cannot pickle a closed reader"));
+        }
+        Ok((py.get_type::<Reader>(), (self.path.clone(), self.max_open_files)))
     }
 
     fn __repr__(&self) -> String {

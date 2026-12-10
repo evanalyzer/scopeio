@@ -423,6 +423,13 @@ def test_pickle_reopens():
     np.testing.assert_array_equal(r2.read_region(series=1), r.read_region(series=1))
 
 
+def test_pickle_closed_reader_fails():
+    r = scopeio.open(DATA / "tiff" / "two_series.tif")
+    r.close()
+    with pytest.raises(ValueError, match="cannot pickle a closed reader"):
+        pickle.dumps(r)
+
+
 # --- Metadata -------------------------------------------------------------------
 
 

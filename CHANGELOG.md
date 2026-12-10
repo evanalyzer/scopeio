@@ -26,7 +26,7 @@ log.
   to the whole level, tens of GB on a slide); reads into `out=` are not
   checked. Reads release the
   GIL, so threads sharing one reader decode in parallel; readers can be
-  pickled. abi3 wheels (CPython 3.10+) for Linux x86_64/aarch64 (glibc and
+  pickled (not once closed). abi3 wheels (CPython 3.10+) for Linux x86_64/aarch64 (glibc and
   musl), macOS x86_64/arm64 and Windows x64 are built in CI and published
   to PyPI with each release tag. The crate and the bindings share the
   version through `[workspace.package]`.

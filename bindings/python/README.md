@@ -128,7 +128,7 @@ with ThreadPoolExecutor(8) as pool:
 ```
 
 Readers can be pickled (the copy reopens the file), so they also work with
-`multiprocessing` and dask.
+`multiprocessing` and dask. A closed reader cannot be pickled (`ValueError`).
 
 ### Metadata
 
