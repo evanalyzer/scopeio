@@ -17,7 +17,11 @@ log.
   `read_plane`, `thumbnail` and `level_for_resolution`,
   `LevelMeta.from_level0` / `to_level0`, read-only metadata classes with
   `to_dict()`, and a `ScopeioError` exception hierarchy (with
-  `MissingMetadataError`). Reads release the
+  `MissingMetadataError`). A read that would allocate more than
+  `scopeio.MAX_DEFAULT_BYTES` (2 GiB) raises `MemoryError` before
+  allocating unless `allow_large=True` is passed (`read_region()` defaults
+  to the whole level, tens of GB on a slide); reads into `out=` are not
+  checked. Reads release the
   GIL, so threads sharing one reader decode in parallel; readers can be
   pickled. abi3 wheels (CPython 3.10+) for Linux x86_64/aarch64 (glibc and
   musl), macOS x86_64/arm64 and Windows x64 are built in CI and published

@@ -50,7 +50,8 @@ seconds throughout.
 
 `read_region(x=0, y=0, width=None, height=None, *, series=0, level=0, z=0,
 t=0, channels=None, samples=None, layout="hwc", color_order="rgb",
-dtype=None, value_range=None, scale=None, keep_alpha=False, out=None)`
+dtype=None, value_range=None, scale=None, keep_alpha=False, out=None,
+allow_large=False)`
 
 Returns a 3-D array: `(H, W, C)` for `layout="hwc"`, `(C, H, W)` for
 `layout="chw"`. Width and height default to the rest of the level, so
@@ -67,6 +68,14 @@ use `.squeeze()` for a 2-D array.
 | `value_range=(min, max)` | float32, linear rescale to 0..1, clamped |
 | `scale=(scale, offset)` | float32, `value * scale + offset` |
 | `out` | C-contiguous array to fill instead of allocating one; `output_shape()` gives its shape and dtype |
+| `allow_large` | allow a new array larger than `scopeio.MAX_DEFAULT_BYTES` (2 GiB); see below |
+
+Because width and height default to the rest of the level, `read_region()`
+on level 0 of a whole-slide image would need tens of GB. A read that would
+allocate more than `scopeio.MAX_DEFAULT_BYTES` (2 GiB) raises `MemoryError`
+before allocating; read a smaller region or level, or pass
+`allow_large=True`. `read_plane` and `output_shape` check the same way.
+Reads into your own `out=` array are not checked.
 
 ```python
 # Three fluorescence channels as a normalized float32 CHW tensor for PyTorch.

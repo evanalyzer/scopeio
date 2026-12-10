@@ -91,6 +91,8 @@ fn _scopeio(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(open, m)?)?;
     m.add_function(wrap_pyfunction!(probe, m)?)?;
     m.add_function(wrap_pyfunction!(supported_formats, m)?)?;
+    m.add_function(wrap_pyfunction!(reader::_set_max_default_bytes, m)?)?;
+    m.add("MAX_DEFAULT_BYTES", reader::MAX_DEFAULT_BYTES)?;
     m.add_class::<Reader>()?;
     meta::register(m)?;
     m.add("ScopeioError", py.get_type::<ScopeioError>())?;

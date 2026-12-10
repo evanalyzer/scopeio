@@ -15,11 +15,12 @@
 //! See LICENSE and NOTICE; commercial licenses on request.
 
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use numpy::ndarray::Array3;
 use numpy::{Element, IntoPyArray, PyArray3, PyArrayMethods, PyUntypedArray, PyUntypedArrayMethods};
-use pyo3::exceptions::{PyTypeError, PyValueError};
+use pyo3::exceptions::{PyMemoryError, PyTypeError, PyValueError};
 use pyo3::prelude::*;
 use pyo3::sync::PyOnceLock;
 use pyo3::types::PyTuple;
@@ -30,6 +31,39 @@ use scopeio::{
 
 use crate::meta::{self, FormatInfo};
 use crate::{OutputMismatchError, UnsupportedVariantError, to_py_err};
+
+/// Largest array a read allocates without `allow_large=True`: 2 GiB.
+/// `read_region()` defaults to the rest of the level, tens of GB on level 0
+/// of a slide; the zeroed array would be committed page by page while
+/// decoding and the process killed instead of raising MemoryError.
+pub(crate) const MAX_DEFAULT_BYTES: u64 = 2 << 30;
+
+/// The limit in force: [`MAX_DEFAULT_BYTES`] unless a test lowered it.
+static MAX_BYTES: AtomicU64 = AtomicU64::new(MAX_DEFAULT_BYTES);
+
+/// Sets the limit of [`check_size`] and returns the previous one. For
+/// tests only, so they can exceed it with a small sample file.
+#[pyfunction]
+pub(crate) fn _set_max_default_bytes(limit: u64) -> u64 {
+    MAX_BYTES.swap(limit, Ordering::Relaxed)
+}
+
+/// Raises MemoryError if an array of `shape` is larger than the limit and
+/// `allow_large` is not set.
+fn check_size(shape: &OutputShape, allow_large: bool) -> PyResult<()> {
+    let limit = MAX_BYTES.load(Ordering::Relaxed);
+    let bytes = shape.width as u128 * shape.height as u128 * shape.channels as u128 * shape.pixel_type.bytes() as u128;
+    if allow_large || bytes <= limit as u128 {
+        return Ok(());
+    }
+    let [a, b, c] = shape.dims();
+    Err(PyMemoryError::new_err(format!(
+        "output of shape ({a}, {b}, {c}) {} needs {bytes} bytes ({:.1} GiB), more than the {limit} bytes allowed by default; \
+         read a smaller region or level, or pass allow_large=True",
+        meta::dtype_name(shape.pixel_type),
+        bytes as f64 / (1u64 << 30) as f64,
+    )))
+}
 
 /// An open image file. Create it with `scopeio.open(path)`.
 ///
@@ -154,9 +188,14 @@ impl Reader {
     /// "significant_bits" or "normalized_shifted"; `value_range=(min, max)`
     /// or `scale=(scale, offset)` select a float32 rescale instead. `out`
     /// is a C-contiguous array of the output shape and dtype to fill.
+    ///
+    /// Raises MemoryError before allocating an array larger than
+    /// `MAX_DEFAULT_BYTES` (2 GiB) unless `allow_large=True`; an `out` array
+    /// is not checked.
     #[pyo3(signature = (
         x = 0, y = 0, width = None, height = None, *, series = 0, level = 0, z = 0, t = 0, channels = None, samples = None,
-        layout = "hwc", color_order = "rgb", dtype = None, value_range = None, scale = None, keep_alpha = false, out = None
+        layout = "hwc", color_order = "rgb", dtype = None, value_range = None, scale = None, keep_alpha = false, out = None,
+        allow_large = false
     ))]
     #[allow(clippy::too_many_arguments)]
     fn read_region<'py>(
@@ -179,20 +218,22 @@ impl Reader {
         scale: Option<(f32, f32)>,
         keep_alpha: bool,
         out: Option<Bound<'py, PyUntypedArray>>,
+        allow_large: bool,
     ) -> PyResult<Bound<'py, PyAny>> {
         let reader = self.get()?;
         let output = output_spec(layout, color_order, dtype, value_range, scale, keep_alpha)?;
         let channels = channel_select(channels.as_ref(), samples.as_ref())?;
         let req = region_request(reader.as_ref(), [x, y], [width, height], series, level, z, t, channels, output)?;
         let shape = reader.output_shape(&req).map_err(to_py_err)?;
-        fill(py, shape, out, move |view| reader.read_region_into(&req, view))
+        fill(py, shape, out, allow_large, move |view| reader.read_region_into(&req, view))
     }
 
     /// Reads exactly one native tile (see `LevelMeta.tile_size()` and
     /// `tile_counts()`). Options as for `read_region`.
     #[pyo3(signature = (
         tile_x, tile_y, *, series = 0, level = 0, z = 0, t = 0, channels = None, samples = None,
-        layout = "hwc", color_order = "rgb", dtype = None, value_range = None, scale = None, keep_alpha = false, out = None
+        layout = "hwc", color_order = "rgb", dtype = None, value_range = None, scale = None, keep_alpha = false, out = None,
+        allow_large = false
     ))]
     #[allow(clippy::too_many_arguments)]
     fn read_tile<'py>(
@@ -213,6 +254,7 @@ impl Reader {
         scale: Option<(f32, f32)>,
         keep_alpha: bool,
         out: Option<Bound<'py, PyUntypedArray>>,
+        allow_large: bool,
     ) -> PyResult<Bound<'py, PyAny>> {
         let reader = self.get()?;
         let output = output_spec(layout, color_order, dtype, value_range, scale, keep_alpha)?;
@@ -221,14 +263,16 @@ impl Reader {
         let region = RegionRequest { series, level, z, t, channels: channels.clone(), region: rect, output };
         let shape = reader.output_shape(&region).map_err(to_py_err)?;
         let req = TileRequest { series, level, z, t, channels, tile_x, tile_y, output };
-        fill(py, shape, out, move |view| reader.read_tile_into(&req, view))
+        fill(py, shape, out, allow_large, move |view| reader.read_tile_into(&req, view))
     }
 
     /// Shape and dtype name of what `read_region` returns for the same
-    /// arguments, e.g. to preallocate `out`.
+    /// arguments, e.g. to preallocate `out`. Raises MemoryError like
+    /// `read_region` above `MAX_DEFAULT_BYTES` unless `allow_large=True`.
     #[pyo3(signature = (
         x = 0, y = 0, width = None, height = None, *, series = 0, level = 0, z = 0, t = 0, channels = None, samples = None,
-        layout = "hwc", color_order = "rgb", dtype = None, value_range = None, scale = None, keep_alpha = false
+        layout = "hwc", color_order = "rgb", dtype = None, value_range = None, scale = None, keep_alpha = false,
+        allow_large = false
     ))]
     #[allow(clippy::too_many_arguments)]
     fn output_shape(
@@ -249,12 +293,14 @@ impl Reader {
         value_range: Option<(f32, f32)>,
         scale: Option<(f32, f32)>,
         keep_alpha: bool,
+        allow_large: bool,
     ) -> PyResult<((usize, usize, usize), &'static str)> {
         let reader = self.get()?;
         let output = output_spec(layout, color_order, dtype, value_range, scale, keep_alpha)?;
         let channels = channel_select(channels.as_ref(), samples.as_ref())?;
         let req = region_request(reader.as_ref(), [x, y], [width, height], series, level, z, t, channels, output)?;
         let shape = reader.output_shape(&req).map_err(to_py_err)?;
+        check_size(&shape, allow_large)?;
         let [a, b, c] = shape.dims();
         Ok(((a, b, c), meta::dtype_name(shape.pixel_type)))
     }
@@ -289,10 +335,25 @@ impl Reader {
     /// Reads a whole plane of a level: channel `c` with its colour samples
     /// (alpha dropped) at `z` and `t`, as an (H, W, C) array of the stored
     /// type. The whole level is decoded; pick a small level of a large slide,
-    /// e.g. with `level_for_resolution`.
-    #[pyo3(signature = (series = 0, level = 0, *, c = 0, z = 0, t = 0))]
-    fn read_plane<'py>(&self, py: Python<'py>, series: usize, level: usize, c: u32, z: u32, t: u32) -> PyResult<Bound<'py, PyAny>> {
+    /// e.g. with `level_for_resolution`. Raises MemoryError above
+    /// `MAX_DEFAULT_BYTES` unless `allow_large=True`.
+    #[pyo3(signature = (series = 0, level = 0, *, c = 0, z = 0, t = 0, allow_large = false))]
+    #[allow(clippy::too_many_arguments)]
+    fn read_plane<'py>(
+        &self,
+        py: Python<'py>,
+        series: usize,
+        level: usize,
+        c: u32,
+        z: u32,
+        t: u32,
+        allow_large: bool,
+    ) -> PyResult<Bound<'py, PyAny>> {
         let reader = self.get()?;
+        // The request ImageReaderExt::read_plane reads, sized before decoding.
+        let l = reader.series_meta(series).and_then(|s| s.level(level)).map_err(to_py_err)?;
+        let req = RegionRequest::region(0, 0, l.size_x, l.size_y).series(series).level(level).at_plane(Plane::new(c, z, t));
+        check_size(&reader.output_shape(&req).map_err(to_py_err)?, allow_large)?;
         let img = py.detach(|| reader.read_plane(series, level, Plane::new(c, z, t))).map_err(to_py_err)?;
         image_to_array(py, img)
     }
@@ -473,11 +534,21 @@ fn associated_kind(name: &str) -> AssociatedKind {
 // --- Output arrays ------------------------------------------------------------
 
 /// Decodes with `read` into `out` or a new zeroed array of `shape`, with the
-/// GIL released.
-fn fill<'py, F>(py: Python<'py>, shape: OutputShape, out: Option<Bound<'py, PyUntypedArray>>, read: F) -> PyResult<Bound<'py, PyAny>>
+/// GIL released. A new array is size-checked first ([`check_size`]); the
+/// caller's own `out` is not.
+fn fill<'py, F>(
+    py: Python<'py>,
+    shape: OutputShape,
+    out: Option<Bound<'py, PyUntypedArray>>,
+    allow_large: bool,
+    read: F,
+) -> PyResult<Bound<'py, PyAny>>
 where
     F: for<'a> FnOnce(PixelViewMut<'a>) -> scopeio::Result<()> + Send,
 {
+    if out.is_none() {
+        check_size(&shape, allow_large)?;
+    }
     fn typed<'py, T: Element + Send, F>(
         py: Python<'py>,
         shape: OutputShape,

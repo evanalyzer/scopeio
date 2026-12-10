@@ -21,6 +21,7 @@ __all__ = [
     "FilterMeta",
     "FormatInfo",
     "LevelMeta",
+    "MAX_DEFAULT_BYTES",
     "LightSourceMeta",
     "MassSpectrometryMeta",
     "MicroscopeMeta",
@@ -48,6 +49,8 @@ __all__ = [
 ]
 
 __version__: str
+MAX_DEFAULT_BYTES: int
+"""Largest array a read allocates without allow_large=True (2 GiB)."""
 
 _Path = str | os.PathLike[str]
 _Layout = Literal["hwc", "chw"]
@@ -117,6 +120,7 @@ class Reader:
         scale: tuple[float, float] | None = None,
         keep_alpha: bool = False,
         out: npt.NDArray[Any] | None = None,
+        allow_large: bool = False,
     ) -> npt.NDArray[Any]:
         """Reads a region into an array of shape (H, W, C) ("hwc") or (C, H, W) ("chw")."""
 
@@ -138,6 +142,7 @@ class Reader:
         scale: tuple[float, float] | None = None,
         keep_alpha: bool = False,
         out: npt.NDArray[Any] | None = None,
+        allow_large: bool = False,
     ) -> npt.NDArray[Any]:
         """Reads exactly one native tile."""
 
@@ -160,6 +165,7 @@ class Reader:
         value_range: tuple[float, float] | None = None,
         scale: tuple[float, float] | None = None,
         keep_alpha: bool = False,
+        allow_large: bool = False,
     ) -> tuple[tuple[int, int, int], _DTypeName]:
         """Shape and dtype name of what read_region returns for the same arguments."""
 
@@ -176,7 +182,9 @@ class Reader:
     ) -> npt.NDArray[Any]:
         """Reads an associated image ("label", "macro", "thumbnail", ...)."""
 
-    def read_plane(self, series: int = 0, level: int = 0, *, c: int = 0, z: int = 0, t: int = 0) -> npt.NDArray[Any]:
+    def read_plane(
+        self, series: int = 0, level: int = 0, *, c: int = 0, z: int = 0, t: int = 0, allow_large: bool = False
+    ) -> npt.NDArray[Any]:
         """Reads a whole plane of a level (channel c with its colour samples) as (H, W, C)."""
 
     def thumbnail(self, max_side: int, *, series: int = 0) -> npt.NDArray[Any]:

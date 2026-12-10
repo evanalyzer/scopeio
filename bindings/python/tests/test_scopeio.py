@@ -223,6 +223,46 @@ def test_out_of_range():
             r.read_region(-1, 0)
 
 
+@pytest.fixture
+def small_limit():
+    """Lowers the default size limit to 100 bytes for one test."""
+    previous = scopeio._scopeio._set_max_default_bytes(100)
+    yield
+    scopeio._scopeio._set_max_default_bytes(previous)
+
+
+def test_size_limit_default():
+    assert scopeio.MAX_DEFAULT_BYTES == 2 << 30
+
+
+def test_large_reads_raise_memory_error(small_limit):
+    # same_rgb16_le_chunky.tif: 3 x uint16 per pixel, so 6 bytes per pixel.
+    with scopeio.open(DATA / "tiff" / "same_rgb16_le_chunky.tif") as r:
+        assert r.read_region(0, 0, 4, 4).nbytes == 96  # below the limit
+        with pytest.raises(MemoryError, match=r"allow_large=True") as e:
+            r.read_region()
+        assert "uint16" in str(e.value)
+        with pytest.raises(MemoryError):
+            r.read_tile(0, 0)
+        with pytest.raises(MemoryError):
+            r.output_shape()
+        with pytest.raises(MemoryError):
+            r.read_plane()
+
+
+def test_allow_large_and_out_bypass_the_limit(small_limit):
+    with scopeio.open(DATA / "tiff" / "same_rgb16_le_chunky.tif") as r:
+        full = r.read_region(allow_large=True)
+        assert full.nbytes > 100
+        shape, dtype = r.output_shape(allow_large=True)
+        assert shape == full.shape
+        buf = np.empty(shape, dtype)
+        np.testing.assert_array_equal(r.read_region(out=buf), full)
+        tile = r.read_tile(0, 0, allow_large=True)
+        np.testing.assert_array_equal(r.read_tile(0, 0, out=np.empty_like(tile)), tile)
+        np.testing.assert_array_equal(r.read_plane(allow_large=True), full)
+
+
 # --- Planes, thumbnails, resolution ---------------------------------------------
 
 
