@@ -19,7 +19,7 @@
 
 use std::io::Write;
 
-use scopeio::{ChannelSelect, OutputSpec, OutputType, Region, RegionRequest};
+use scopeio::{Plane, RegionRequest};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut args: Vec<String> = std::env::args().skip(1).collect();
@@ -29,16 +29,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         args.drain(i..(i + 2).min(args.len()));
         value
     };
-    let number = |v: Option<String>| -> Result<u64, Box<dyn std::error::Error>> { Ok(v.as_deref().unwrap_or("0").parse()?) };
-    let series = number(option("--series"))? as usize;
-    let level = number(option("--level"))? as usize;
-    let (c, z, t) = (number(option("--c"))? as u32, number(option("--z"))? as u32, number(option("--t"))? as u32);
+    let series: usize = number(option("--series"))?;
+    let level: usize = number(option("--level"))?;
+    let (c, z, t): (u32, u32, u32) = (number(option("--c"))?, number(option("--z"))?, number(option("--t"))?);
     let out = option("--out");
     let [path, x, y, w, h] = &args[..] else {
         return Err("usage: extract_region <file> <x> <y> <width> <height> [--series N] [--level L] [--c C] [--z Z] [--t T] [--out FILE]".into());
     };
 
-    let reader = scopeio::open(path.as_ref())?;
+    let reader = scopeio::open(path)?;
     let meta = reader.series_meta(series)?;
     let lv = meta.levels.get(level).ok_or("no such level")?;
     let (x, y) = (x.parse::<u64>()?.min(lv.size_x - 1), y.parse::<u64>()?.min(lv.size_y - 1));
@@ -46,9 +45,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("{}: series {series} level {level}, {}x{} px, region {w}x{h} at ({x}, {y})", reader.format().name, lv.size_x, lv.size_y);
 
     // Samples as f32, then stretched to 0..255 over the region's range.
-    let mut req = RegionRequest::new(series, level, Region::new(x, y, w, h));
-    (req.z, req.t, req.channels) = (z, t, ChannelSelect::Channel(c));
-    req.output = OutputSpec { dtype: OutputType::F32, ..Default::default() };
+    let req = RegionRequest::region(x, y, w, h).series(series).level(level).at_plane(Plane::new(c, z, t)).f32();
     let image = reader.read_region(&req)?;
     let channels = image.channels as usize;
     let samples: Vec<f32> = image.into_vec()?;
@@ -73,4 +70,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     file.flush()?;
     println!("samples {lo} .. {hi} -> {out}");
     Ok(())
+}
+
+/// Parses an option value as `T`, 0 if the option is missing.
+fn number<T: std::str::FromStr>(v: Option<String>) -> Result<T, Box<dyn std::error::Error>>
+where
+    T::Err: std::error::Error + 'static,
+{
+    Ok(v.as_deref().unwrap_or("0").parse()?)
 }

@@ -29,7 +29,7 @@ fn sample(name: &str) -> std::path::PathBuf {
 fn synthetic_files_match_truth() {
     for t in read_tsv(&sample("truth.tsv")) {
         let name = &t["file"];
-        let r = scopeio::open(&sample(name)).unwrap();
+        let r = scopeio::open(sample(name)).unwrap();
         assert_eq!(r.format().id, FormatId::Avi, "{name}");
         let m = r.series_meta(0).unwrap();
         assert_eq!((m.size_t.to_string(), m.samples_per_pixel.to_string()), (t["frames"].clone(), t["samples"].clone()), "{name}");
@@ -48,35 +48,35 @@ fn synthetic_files_match_truth() {
 
 #[test]
 fn motion_jpeg_without_huffman_tables_uses_the_standard_tables() {
-    let decode = |name: &str| decode_level(scopeio::open(&sample(name)).unwrap().as_ref(), 0, 0).unwrap().pixels;
+    let decode = |name: &str| decode_level(scopeio::open(sample(name)).unwrap().as_ref(), 0, 0).unwrap().pixels;
     assert_eq!(decode("mjpeg.avi"), decode("mjpeg_nodht.avi"));
 }
 
 #[test]
 fn metadata() {
-    let r = scopeio::open(&sample("bgr24.avi")).unwrap();
+    let r = scopeio::open(sample("bgr24.avi")).unwrap();
     let m = r.series_meta(0).unwrap();
     // T from the index, not avih.dwTotalFrames (99).
     assert_eq!((m.size_t, m.time_increment_s, m.physical_size.x_nm, m.name.as_deref()), (3, Some(0.1), None, Some("video")));
     let o = r.original_metadata(0).unwrap();
     let get = |k: &str| o.pairs.iter().find(|(n, _)| n == k).map(|(_, v)| v.as_str());
     assert_eq!((get("avih TotalFrames"), get("stream 0 fccHandler"), get("INFO ISFT")), (Some("99"), Some("DIB "), Some("make_avi_samples")));
-    let m = scopeio::open(&sample("opendml.avi")).unwrap().series_meta(0).unwrap().clone();
+    let m = scopeio::open(sample("opendml.avi")).unwrap().series_meta(0).unwrap().clone();
     assert_eq!((m.size_t, m.time_increment_s), (5, Some(0.04)));
     // MJPEG with fccHandler 'DIB ': the codec comes from biCompression.
-    let r = scopeio::open(&sample("mjpeg.avi")).unwrap();
+    let r = scopeio::open(sample("mjpeg.avi")).unwrap();
     assert_eq!(
         r.original_metadata(0).unwrap().pairs.iter().find(|(k, _)| k == "stream 0 strf Compression fourcc").map(|p| p.1.as_str()),
         Some("MJPG")
     );
     // The audio stream is ignored.
-    assert_eq!(scopeio::open(&sample("absidx.avi")).unwrap().series_count(), 1);
+    assert_eq!(scopeio::open(sample("absidx.avi")).unwrap().series_count(), 1);
 }
 
 #[test]
 fn regions_match_full_frames() {
     for name in ["bgr24.avi", "topdown24.avi", "gray8.avi", "y800.avi", "rle8.avi", "mjpeg.avi", "opendml.avi", "dropped.avi"] {
-        let r = scopeio::open(&sample(name)).unwrap();
+        let r = scopeio::open(sample(name)).unwrap();
         let m = r.series_meta(0).unwrap().clone();
         let (w, h, s) = (m.levels[0].size_x, m.levels[0].size_y, m.samples_per_pixel as u64);
         for t in 0..m.size_t {
@@ -95,13 +95,13 @@ fn regions_match_full_frames() {
 
 #[test]
 fn errors_are_clean() {
-    match scopeio::open(&sample("h264.avi")) {
+    match scopeio::open(sample("h264.avi")) {
         Err(Error::UnsupportedVariant(m)) => assert!(m.contains("H264") && m.contains("OME-TIFF"), "{m}"),
         Err(e) => panic!("expected an unsupported codec, got {e}"),
         Ok(_) => panic!("H.264 must not open"),
     }
     // A file cut in its second frame keeps its complete first frame.
-    let r = scopeio::open(&sample("truncated.avi")).unwrap();
+    let r = scopeio::open(sample("truncated.avi")).unwrap();
     assert_eq!(r.series_meta(0).unwrap().size_t, 1);
     assert!(decode_level(r.as_ref(), 0, 0).is_ok());
 }

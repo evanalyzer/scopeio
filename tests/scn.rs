@@ -24,7 +24,7 @@ use scopeio::AssociatedKind;
 #[test]
 fn synthetic_file_matches_spec_truth() {
     let dir = root().join("tests/data/scn");
-    let r = scopeio::open(&dir.join("synthetic.scn")).unwrap();
+    let r = scopeio::open(dir.join("synthetic.scn")).unwrap();
     assert_eq!(r.format().id, scopeio::FormatId::Scn);
     assert_eq!(r.series_count(), 2);
     let b = r.series_meta(0).unwrap();

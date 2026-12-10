@@ -29,7 +29,7 @@ fn matches_reference_readers() {
 #[test]
 fn synthetic_samples_match_spec_truth() {
     for t in read_tsv(&sample("truth.tsv")) {
-        let r = scopeio::open(&sample(&t["file"])).unwrap();
+        let r = scopeio::open(sample(&t["file"])).unwrap();
         let got = decode_level(r.as_ref(), 0, 0).unwrap().pixels;
         assert_eq!(crc(&got), t["crc32"], "{}", t["file"]);
     }
@@ -37,12 +37,12 @@ fn synthetic_samples_match_spec_truth() {
 
 #[test]
 fn synthetic_metadata() {
-    let lof = scopeio::open(&sample("image.lof")).unwrap();
+    let lof = scopeio::open(sample("image.lof")).unwrap();
     assert_eq!(lof.format().id, FormatId::Lof);
     let m = lof.series_meta(0).unwrap().clone();
     assert_eq!((m.samples_per_pixel, m.name.as_deref(), m.physical_size.x_nm), (3, Some("rgb image"), Some(1000.0)));
 
-    let x = scopeio::open(&sample("experiment/experiment.xlef")).unwrap();
+    let x = scopeio::open(sample("experiment/experiment.xlef")).unwrap();
     assert_eq!(x.format().id, FormatId::Xlef);
     let m = x.series_meta(0).unwrap().clone();
     // Named by the collection folder; frames in other files, listed out of order.

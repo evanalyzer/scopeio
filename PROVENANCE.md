@@ -622,6 +622,14 @@ as black-box command-line tools to produce reference output
   used locally only): `Images` entries with `Well`, `Identifier`,
   `PlatePosition_um`; Latin-1 XML; image file names of indexes without
   image entries.
+- Own analysis of MetaXpress 6.7 acquisitions in the IN Carta `.xdce`
+  layout (Zenodo record 24465906, CC BY 4.0, Fabien Kuttler, EPFL): file
+  names `t<t>_<well>_s<site>_w<wave>_z<z>.tif`, Z projection as its own
+  `.xdce` in `<plate>_Projection/`, waves of differing z counts listed once
+  per z with the same file, exposure split into `time` and `unit`
+  (`time="14" unit=".89"` is 14.89 ms). Neither reference reader opens
+  them (Bio-Formats 8.5: unknown format; bioformats-rs: one plane), so the
+  tests compare each plane with its TIFF file read on its own.
 - Checked against Bio-Formats as a black box (88 series); the reference
   readers' handling of 2-D waves in z stacks was matched (see
   `tests/expected/incell_divergences.tsv`).

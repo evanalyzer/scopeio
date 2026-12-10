@@ -19,7 +19,7 @@ fn matches_reference_readers() {
 }
 
 use common::{crc, decode, read_tsv, root};
-use scopeio::{AssociatedKind, OutputSpec, Region, RegionRequest};
+use scopeio::{AssociatedKind, ChannelSelect, OutputSpec, Region, RegionRequest};
 
 fn sample(name: &str) -> std::path::PathBuf {
     root().join("tests/data/vsi").join(name)
@@ -28,7 +28,7 @@ fn sample(name: &str) -> std::path::PathBuf {
 #[test]
 fn synthetic_dataset_matches_spec_truth() {
     for t in read_tsv(&sample("truth.tsv")) {
-        let r = scopeio::open(&sample(&t["file"])).unwrap();
+        let r = scopeio::open(sample(&t["file"])).unwrap();
         let s = &decode(r.as_ref()).unwrap()[t["series"].parse::<usize>().unwrap()];
         assert_eq!(s.channels.to_string(), t["channels"]);
         assert_eq!(crc(&s.pixels), t["crc32"], "{}", t["file"]);
@@ -37,7 +37,7 @@ fn synthetic_dataset_matches_spec_truth() {
 
 #[test]
 fn synthetic_metadata_levels_and_thumbnail() {
-    let r = scopeio::open(&sample("synthetic.vsi")).unwrap();
+    let r = scopeio::open(sample("synthetic.vsi")).unwrap();
     assert_eq!(r.format().id, scopeio::FormatId::Vsi);
     let m = r.series_meta(0).unwrap();
     assert_eq!(m.name.as_deref(), Some("Synthetic 2C"));
@@ -47,7 +47,8 @@ fn synthetic_metadata_levels_and_thumbnail() {
     assert_eq!(names, [Some("DAPI"), Some("FITC")]);
     assert_eq!((m.levels[1].size_x, m.levels[1].size_y, m.levels[1].downsample), (75, 50, 2.0));
     // Level 1 holds (x + y + c) % 7; its grid origin is level 0's halved.
-    let req = RegionRequest::new(0, 1, Region::new(0, 0, 4, 1));
+    let mut req = RegionRequest::new(0, 1, Region::new(0, 0, 4, 1));
+    req.channels = ChannelSelect::Channel(0);
     let px: Vec<u16> = r.read_region(&req).unwrap().into_vec().unwrap();
     assert_eq!(px, [0, 1, 2, 3]);
     assert_eq!(r.associated_images(), [AssociatedKind::Thumbnail]);

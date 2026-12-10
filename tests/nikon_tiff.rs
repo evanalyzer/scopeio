@@ -28,7 +28,7 @@ fn sample(name: &str) -> std::path::PathBuf {
 #[test]
 fn synthetic_sample_matches_truth() {
     for t in read_tsv(&sample("truth.tsv")) {
-        let r = scopeio::open(&sample(&t["file"])).unwrap();
+        let r = scopeio::open(sample(&t["file"])).unwrap();
         assert_eq!(r.format().id, scopeio::FormatId::NikonTiff);
         assert_eq!(crc(&decode_level(r.as_ref(), 0, 0).unwrap().pixels), t["crc32"], "{}", t["file"]);
     }
@@ -36,7 +36,7 @@ fn synthetic_sample_matches_truth() {
 
 #[test]
 fn synthetic_metadata() {
-    let r = scopeio::open(&sample("gray.tif")).unwrap();
+    let r = scopeio::open(sample("gray.tif")).unwrap();
     let m = r.series_meta(0).unwrap();
     assert_eq!(m.physical_size.x_nm.map(|v| v.round()), Some(325.0));
     let o = m.objective.as_ref().unwrap();

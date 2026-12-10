@@ -24,7 +24,7 @@ use scopeio::{AssociatedKind, ChannelSelect, Region, RegionRequest};
 #[test]
 fn synthetic_file_matches_spec_truth() {
     let dir = root().join("tests/data/ndpi");
-    let r = scopeio::open(&dir.join("synthetic.ndpi")).unwrap();
+    let r = scopeio::open(dir.join("synthetic.ndpi")).unwrap();
     assert_eq!(r.format().id, scopeio::FormatId::Ndpi);
     let m = r.series_meta(0).unwrap();
     // Level 0 is read by restart interval: 2 MCUs of 8 x 8.
@@ -59,12 +59,12 @@ fn corrupt_files_do_not_panic() {
 
 #[test]
 fn ndpis_set_reads_one_component_per_file() {
-    let r = scopeio::open(&root().join("tests/data/ndpis/synthetic.ndpis")).unwrap();
+    let r = scopeio::open(root().join("tests/data/ndpis/synthetic.ndpis")).unwrap();
     assert_eq!(r.format().id, scopeio::FormatId::Ndpis);
     let m = r.series_meta(0).unwrap();
     assert_eq!((m.size_c, m.samples_per_pixel, m.levels.len()), (2, 1, 2));
     // Each channel is the strongest component of its RGB file.
-    let rgb = scopeio::open(&root().join("tests/data/ndpi/synthetic.ndpi")).unwrap();
+    let rgb = scopeio::open(root().join("tests/data/ndpi/synthetic.ndpi")).unwrap();
     let full = decode_level(rgb.as_ref(), 0, 1).unwrap().pixels;
     let set = decode_level(r.as_ref(), 0, 1).unwrap().pixels;
     let k = (0..3).max_by_key(|&k| full.as_chunks::<3>().0.iter().map(|p| p[k] as u64).sum::<u64>()).unwrap();

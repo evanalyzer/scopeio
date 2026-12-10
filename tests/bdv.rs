@@ -28,7 +28,7 @@ fn sample(name: &str) -> std::path::PathBuf {
 
 #[test]
 fn synthetic_dataset_matches_spec_truth() {
-    let r = scopeio::open(&sample("synthetic.xml")).unwrap();
+    let r = scopeio::open(sample("synthetic.xml")).unwrap();
     assert_eq!(r.format().id, FormatId::Bdv);
     for t in read_tsv(&sample("truth.tsv")) {
         let (s, l): (usize, usize) = (t["series"].parse().unwrap(), t["level"].parse().unwrap());
@@ -39,7 +39,7 @@ fn synthetic_dataset_matches_spec_truth() {
 #[test]
 fn synthetic_metadata() {
     // The HDF5 file opens its XML.
-    let r = scopeio::open(&sample("synthetic.h5")).unwrap();
+    let r = scopeio::open(sample("synthetic.h5")).unwrap();
     assert_eq!((r.format().id, r.series_count()), (FormatId::Bdv, 2));
     let m = r.series_meta(1).unwrap();
     assert_eq!((m.size_c, m.size_z, m.size_t, m.pixel_type), (2, 4, 2, PixelType::U16));
@@ -66,7 +66,7 @@ fn corrupt_files_do_not_panic() {
             d[at] ^= 0xA5;
         }
         std::fs::write(dir.join("synthetic.h5"), &d).unwrap();
-        if let Ok(r) = scopeio::open(&dir.join("synthetic.xml")) {
+        if let Ok(r) = scopeio::open(dir.join("synthetic.xml")) {
             // Corrupt sizes can claim huge volumes: decode only small ones.
             let small = (0..r.series_count()).all(|s| {
                 r.series_meta(s).is_ok_and(|m| {

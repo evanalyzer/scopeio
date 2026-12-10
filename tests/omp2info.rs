@@ -23,11 +23,11 @@ fn matches_reference_readers() {
 
 #[test]
 fn synthetic_acquisition() {
-    let r = scopeio::open(&root().join("tests/data/omp2info/acq/acq.omp2info")).unwrap();
+    let r = scopeio::open(root().join("tests/data/omp2info/acq/acq.omp2info")).unwrap();
     assert_eq!(r.format().id, scopeio::FormatId::Omp2info);
     // Vendor stitch, then two tiles; all are copies of the synthetic OIR.
     assert_eq!(r.series_count(), 3);
-    let oir = scopeio::open(&root().join("tests/data/oir/synthetic.oir")).unwrap();
+    let oir = scopeio::open(root().join("tests/data/oir/synthetic.oir")).unwrap();
     let expected = crc(&decode_level(oir.as_ref(), 0, 0).unwrap().pixels);
     for s in 0..3 {
         assert_eq!(crc(&decode_level(r.as_ref(), s, 0).unwrap().pixels), expected, "series {s}");
@@ -46,7 +46,7 @@ fn public_acquisition() {
     if !dir.join("Stitch_A01_G001.oir").exists() || !dir.join("tiling-sample-brain-section_A01_G001_0025.oir").exists() {
         return;
     }
-    let r = scopeio::open(&dir.join("matl.omp2info")).unwrap();
+    let r = scopeio::open(dir.join("matl.omp2info")).unwrap();
     assert_eq!(r.series_count(), 26);
     let m = r.series_meta(0).unwrap();
     assert_eq!((m.levels[0].size_x, m.levels[0].size_y, m.size_c, m.size_z), (3554, 2540, 2, 53));
@@ -65,7 +65,7 @@ fn corrupt_index_does_not_panic() {
     std::fs::create_dir_all(&dir).unwrap();
     for cut in (0..src.len()).step_by(41) {
         std::fs::write(dir.join("x.omp2info"), &src[..cut]).unwrap();
-        let _ = scopeio::open(&dir.join("x.omp2info"));
+        let _ = scopeio::open(dir.join("x.omp2info"));
     }
     std::fs::remove_dir_all(&dir).unwrap();
 }

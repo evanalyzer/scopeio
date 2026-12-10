@@ -28,7 +28,7 @@ fn sample(name: &str) -> std::path::PathBuf {
 
 #[test]
 fn synthetic_slide_matches_truth() {
-    let r = scopeio::open(&sample("slide.vms")).unwrap();
+    let r = scopeio::open(sample("slide.vms")).unwrap();
     assert_eq!(r.format().id, FormatId::Vms);
     let truth: std::collections::HashMap<String, String> =
         read_tsv(&sample("truth.tsv")).into_iter().map(|t| (t["image"].clone(), t["crc32"].clone())).collect();
@@ -41,7 +41,7 @@ fn synthetic_slide_matches_truth() {
 
 #[test]
 fn synthetic_metadata() {
-    let r = scopeio::open(&sample("slide.vms")).unwrap();
+    let r = scopeio::open(sample("slide.vms")).unwrap();
     let m = r.series_meta(0).unwrap();
     assert_eq!((m.size_z, m.samples_per_pixel, m.physical_size.x_nm), (2, 3, Some(500.0)));
     assert_eq!((m.levels[0].size_x, m.levels[0].size_y, m.levels[0].tile), (48, 24, Some((16, 8))));
@@ -67,7 +67,7 @@ fn corrupt_files_do_not_panic() {
             d[at] ^= 0xA5;
         }
         std::fs::write(dir.join("slide(0,0,0).jpg"), &d).unwrap();
-        if let Ok(r) = scopeio::open(&dir.join("slide.vms")) {
+        if let Ok(r) = scopeio::open(dir.join("slide.vms")) {
             let _ = common::decode(r.as_ref());
         }
     }

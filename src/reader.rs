@@ -184,6 +184,8 @@ impl SampleMap {
 /// allocating, so reads of uncompressed data allocate nothing.
 struct Plan<'r> {
     select: &'r ChannelSelect,
+    /// Channels of the series, for [`ChannelSelect::All`].
+    size_c: u32,
     map: SampleMap,
     out_channels: usize,
 }
@@ -191,12 +193,14 @@ struct Plan<'r> {
 impl Plan<'_> {
     /// Source channels in output order, each with its samples.
     fn channels(&self) -> impl Iterator<Item = (u32, SampleMap)> + '_ {
-        let list: &[u32] = match self.select {
-            ChannelSelect::Channel(c) => std::slice::from_ref(c),
-            ChannelSelect::Sample { channel, .. } | ChannelSelect::Samples { channel, .. } => std::slice::from_ref(channel),
-            ChannelSelect::Channels(list) => list,
+        // `All` is the range 0..size_c, every other selection a list.
+        let (list, all): (&[u32], u32) = match self.select {
+            ChannelSelect::All => (&[], self.size_c),
+            ChannelSelect::Channel(c) => (std::slice::from_ref(c), 0),
+            ChannelSelect::Sample { channel, .. } | ChannelSelect::Samples { channel, .. } => (std::slice::from_ref(channel), 0),
+            ChannelSelect::Channels(list) => (list, 0),
         };
-        list.iter().map(|&c| (c, self.map))
+        list.iter().copied().chain(0..all).map(|c| (c, self.map))
     }
 }
 
@@ -224,6 +228,10 @@ fn plan<'r>(meta: &SeriesMeta, select: &'r ChannelSelect, spec: &OutputSpec) -> 
     };
     let spp = meta.samples_per_pixel.max(1);
     let (map, count) = match select {
+        ChannelSelect::All if meta.size_c == 0 => {
+            return Err(Error::OutOfRange("series has no channels".into()));
+        }
+        ChannelSelect::All => (channel_samples(spp, spec), meta.size_c as usize),
         ChannelSelect::Channel(c) => {
             check(*c)?;
             (channel_samples(spp, spec), 1)
@@ -259,7 +267,7 @@ fn plan<'r>(meta: &SeriesMeta, select: &'r ChannelSelect, spec: &OutputSpec) -> 
             (channel_samples(spp, spec), list.len())
         }
     };
-    Ok(Plan { select, map, out_channels: map.len as usize * count })
+    Ok(Plan { select, size_c: meta.size_c, map, out_channels: map.len as usize * count })
 }
 
 impl<B: Backend> Reader<B> {

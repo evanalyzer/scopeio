@@ -28,7 +28,7 @@ fn sample(name: &str) -> std::path::PathBuf {
 #[test]
 fn synthetic_sample_matches_spec_truth() {
     for t in read_tsv(&sample("truth.tsv")) {
-        let r = scopeio::open(&sample(&t["file"])).unwrap();
+        let r = scopeio::open(sample(&t["file"])).unwrap();
         let got = decode_level(r.as_ref(), 0, 0).unwrap().pixels;
         assert_eq!(crc(&got), t["crc32"], "{}", t["file"]);
     }
@@ -36,7 +36,7 @@ fn synthetic_sample_matches_spec_truth() {
 
 #[test]
 fn synthetic_metadata() {
-    let r = scopeio::open(&sample("synthetic.oir")).unwrap();
+    let r = scopeio::open(sample("synthetic.oir")).unwrap();
     assert_eq!(r.format().id, scopeio::FormatId::Oir);
     let m = r.series_meta(0).unwrap().clone();
     // Time point 2 lives in the continuation file synthetic_00001.

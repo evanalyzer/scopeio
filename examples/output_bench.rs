@@ -39,9 +39,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let r: Vec<u64> = region.split(',').map(|v| v.parse()).collect::<Result<_, _>>()?;
     let [x, y, w, h] = r[..] else { return Err("region is x,y,w,h".into()) };
     let z: u32 = rest.first().map(|v| v.parse()).transpose()?.unwrap_or(0);
-    let reader = scopeio::open(path.as_ref())?;
+    let reader = scopeio::open(path)?;
     let mut req = RegionRequest::new(0, 0, Region::new(x, y, w, h));
-    req.z = z;
+    (req.z, req.channels) = (z, ChannelSelect::Channel(0));
     let plane = (w * h) as usize;
     let start = std::time::Instant::now();
     let read_s;
@@ -70,8 +70,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         "rgb-3-sample-reads" => {
             req.output = OutputSpec { layout: Layout::Chw, ..Default::default() };
             let mut out = vec![0u8; 3 * plane];
-            for (s, chunk) in out.chunks_exact_mut(plane).enumerate() {
-                req.channels = ChannelSelect::Sample { channel: 0, sample: s as u8 };
+            for (sample, chunk) in (0u8..).zip(out.chunks_exact_mut(plane)) {
+                req.channels = ChannelSelect::Sample { channel: 0, sample };
                 reader.read_region_into(&req, PixelViewMut::contiguous(chunk, w, h, 1, Layout::Chw))?;
             }
             read_s = start.elapsed().as_secs_f64();

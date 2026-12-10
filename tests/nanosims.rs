@@ -33,7 +33,7 @@ fn sample(name: &str) -> std::path::PathBuf {
 #[test]
 fn synthetic_samples_match_spec_truth() {
     for t in read_tsv(&sample("truth.tsv")) {
-        let r = scopeio::open(&sample(&t["file"])).unwrap();
+        let r = scopeio::open(sample(&t["file"])).unwrap();
         assert_eq!(r.format().id, FormatId::Nanosims);
         assert_eq!(crc(&decode_level(r.as_ref(), 0, 0).unwrap().pixels), t["crc32"], "{}", t["file"]);
     }
@@ -41,7 +41,7 @@ fn synthetic_samples_match_spec_truth() {
 
 #[test]
 fn synthetic_metadata() {
-    let r = scopeio::open(&sample("be_v11.im")).unwrap();
+    let r = scopeio::open(sample("be_v11.im")).unwrap();
     let m = r.series_meta(0).unwrap().clone();
     assert_eq!((m.levels[0].size_x, m.levels[0].size_y), (7, 5));
     assert_eq!((m.size_c, m.size_z, m.size_t, m.pixel_type), (3, 1, 2, PixelType::U16));
@@ -66,7 +66,7 @@ fn synthetic_metadata() {
     let ms = m.mass_spectrometry.unwrap();
     assert_eq!((ms.primary_ion, ms.primary_energy_ev), (None, None));
 
-    let lr = scopeio::open(&sample("le_v4108.im")).unwrap();
+    let lr = scopeio::open(sample("le_v4108.im")).unwrap();
     let l = lr.series_meta(0).unwrap().clone();
     assert_eq!((l.levels[0].size_x, l.levels[0].size_y, l.size_c, l.pixel_type), (4, 6, 2, PixelType::U32));
     let ms = l.mass_spectrometry.clone().unwrap();
@@ -77,13 +77,13 @@ fn synthetic_metadata() {
     assert_eq!(l.channels[1].name.as_deref(), Some("12C 14N"));
 
     // An aborted acquisition keeps its complete frames.
-    let a = scopeio::open(&sample("aborted.im")).unwrap().series_meta(0).unwrap().clone();
+    let a = scopeio::open(sample("aborted.im")).unwrap().series_meta(0).unwrap().clone();
     assert_eq!(a.size_t, 2);
 }
 
 #[test]
 fn header_only_files_are_unsupported_variants() {
-    assert!(matches!(scopeio::open(&sample("no_data.im")), Err(Error::UnsupportedVariant(_))));
+    assert!(matches!(scopeio::open(sample("no_data.im")), Err(Error::UnsupportedVariant(_))));
 }
 
 #[test]

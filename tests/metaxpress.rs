@@ -29,7 +29,7 @@ fn sample(name: &str) -> std::path::PathBuf {
 #[test]
 fn synthetic_plate_matches_truth() {
     for t in read_tsv(&sample("truth.tsv")) {
-        let r = scopeio::open(&sample(&t["file"])).unwrap();
+        let r = scopeio::open(sample(&t["file"])).unwrap();
         assert_eq!(r.format().id, FormatId::MetaXpress, "{}", t["file"]);
         let s: usize = t["series"].parse().unwrap();
         assert_eq!(crc(&decode_level(r.as_ref(), s, 0).unwrap().pixels), t["crc32"], "{} series {s}", t["file"]);
@@ -40,7 +40,7 @@ fn synthetic_plate_matches_truth() {
 fn synthetic_metadata() {
     // The copy of the HTD in a time point folder opens the same plate.
     for entry in ["plate/synth.HTD", "plate/TimePoint_2/synth.HTD"] {
-        let r = scopeio::open(&sample(entry)).unwrap();
+        let r = scopeio::open(sample(entry)).unwrap();
         // B02 and B03 with three sites each; C04 is not selected.
         assert_eq!(r.series_count(), 6, "{entry}");
         let m = r.series_meta(4).unwrap();
@@ -52,7 +52,7 @@ fn synthetic_metadata() {
         assert_eq!((plate.name.as_deref(), plate.rows, plate.cols, plate.wells.len()), (Some("synthetic plate"), 8, 12, 6));
         assert_eq!((plate.wells[4].row, plate.wells[4].col, plate.wells[4].field), (1, 2, 1));
     }
-    let r = scopeio::open(&sample("plate/synth.HTD")).unwrap();
+    let r = scopeio::open(sample("plate/synth.HTD")).unwrap();
     assert!(r.plane_meta(0, Plane::new(1, 1, 1)).is_ok());
 }
 

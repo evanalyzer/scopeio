@@ -23,7 +23,7 @@ use scopeio::{
 use common::root;
 
 fn open(rel: &str) -> Arc<dyn ImageReader> {
-    scopeio::open(&root().join(rel)).unwrap_or_else(|e| panic!("{rel}: {e}"))
+    scopeio::open(root().join(rel)).unwrap_or_else(|e| panic!("{rel}: {e}"))
 }
 
 fn full(reader: &dyn ImageReader, series: usize) -> Region {
@@ -83,6 +83,45 @@ fn hwc_and_chw_hold_the_same_values() {
                 }
             }
         }
+    }
+}
+
+#[test]
+fn all_channels_is_the_default_and_equals_the_explicit_list() {
+    assert_eq!(ChannelSelect::default(), ChannelSelect::All);
+    // An RGB image (1 channel x 3 samples) and a 3-channel gray image.
+    for (file, size_c, out_channels) in [("tests/data/tiff/same_rgb16_le_chunky.tif", 1, 3), ("tests/data/tiff/gray3_planar.tif", 3, 3)] {
+        let r = open(file);
+        assert_eq!(r.series_meta(0).unwrap().size_c, size_c, "{file}");
+        for layout in [Layout::Hwc, Layout::Chw] {
+            let spec = OutputSpec { layout, ..Default::default() };
+            let req = RegionRequest { output: spec, ..RegionRequest::new(0, 0, full(r.as_ref(), 0)) };
+            assert_eq!(r.output_shape(&req).unwrap().channels, out_channels, "{file}");
+            let all = r.read_region(&req).unwrap();
+            let explicit = read(r.as_ref(), ChannelSelect::Channels((0..size_c).collect()), spec);
+            assert_eq!(all.channels, out_channels, "{file}");
+            assert_eq!(all, explicit, "{file} {layout:?}");
+        }
+    }
+}
+
+#[test]
+fn level0_regions_convert_to_covering_level_regions() {
+    let r = open("tests/data/ome-tiff/pyramid_u16.ome.tif");
+    let meta = r.series_meta(0).unwrap();
+    assert!(meta.levels.len() > 1);
+    let l0 = &meta.levels[0];
+    let r0 = Region::new(l0.size_x / 3 + 1, l0.size_y / 4 + 1, l0.size_x / 3, l0.size_y / 2);
+    for (index, level) in meta.levels.iter().enumerate().skip(1) {
+        assert!(level.downsample > 1.0);
+        let local = Region::from_level0(r0, level);
+        // Readable at that level, and covering the level-0 region.
+        assert!(r.read_region(&RegionRequest::region(local.x, local.y, local.width, local.height).level(index)).is_ok());
+        let back = local.to_level0(level);
+        assert!(back.x <= r0.x && back.y <= r0.y, "level {index}: {back:?} vs {r0:?}");
+        assert!(back.x + back.width >= r0.x + r0.width && back.y + back.height >= r0.y + r0.height, "level {index}: {back:?} vs {r0:?}");
+        // The whole level-0 image maps to the whole level.
+        assert_eq!(Region::from_level0(Region::new(0, 0, l0.size_x, l0.size_y), level), Region::new(0, 0, level.size_x, level.size_y));
     }
 }
 
@@ -251,9 +290,9 @@ fn format_info_and_probe() {
     let r = open("tests/data/ome-tiff/pyramid_u16.ome.tif");
     assert_eq!(r.format().id, scopeio::FormatId::OmeTiff);
     assert_eq!(r.format().crate_version, env!("CARGO_PKG_VERSION"));
-    assert_eq!(scopeio::probe(&root().join("tests/data/bmp/rle8.bmp")).unwrap(), Some(scopeio::FormatId::Bmp));
-    assert_eq!(scopeio::probe(&root().join("tests/data/tiff/u8_le.tif")).unwrap(), Some(scopeio::FormatId::Tiff));
-    assert_eq!(scopeio::probe(&root().join("tests/data/tiff/truth.tsv")).unwrap(), None);
+    assert_eq!(scopeio::probe(root().join("tests/data/bmp/rle8.bmp")).unwrap(), Some(scopeio::FormatId::Bmp));
+    assert_eq!(scopeio::probe(root().join("tests/data/tiff/u8_le.tif")).unwrap(), Some(scopeio::FormatId::Tiff));
+    assert_eq!(scopeio::probe(root().join("tests/data/tiff/truth.tsv")).unwrap(), None);
     assert!(scopeio::supported_formats().len() >= 3);
     let original = r.original_metadata(0).unwrap();
     assert!(original.documents.iter().any(|(name, xml)| name == "OME-XML" && xml.contains("<OME")));

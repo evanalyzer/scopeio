@@ -280,7 +280,11 @@ pub fn supported_formats() -> &'static [FormatInfo] {
 /// # Errors
 ///
 /// Returns [`Error::Io`] if the file cannot be read.
-pub fn probe(path: &Path) -> Result<Option<FormatId>> {
+pub fn probe(path: impl AsRef<Path>) -> Result<Option<FormatId>> {
+    probe_path(path.as_ref())
+}
+
+fn probe_path(path: &Path) -> Result<Option<FormatId>> {
     // Directory-based formats first: a directory cannot be read as a file.
     #[cfg(feature = "zarr")]
     if let Some(id) = zarr::probe(path) {
@@ -489,22 +493,31 @@ pub fn probe(path: &Path) -> Result<Option<FormatId>> {
 ///
 /// Returns [`Error::UnsupportedFormat`] if no reader recognises the file, or
 /// the error of the matching reader.
-pub fn open(path: &Path) -> Result<Arc<dyn ImageReader>> {
-    open_with(path, &OpenOptions::default())
+///
+/// # Examples
+///
+/// ```no_run
+/// let reader = scopeio::open("image.ome.tif")?;
+/// # Ok::<(), scopeio::Error>(())
+/// ```
+pub fn open(path: impl AsRef<Path>) -> Result<Arc<dyn ImageReader>> {
+    open_path(path.as_ref(), &OpenOptions::default())
 }
 
 /// Opens an image file.
 ///
 /// # Errors
 ///
-/// Same as [`open`]; [`Error::UnsupportedVariant`] if an option is not
-/// implemented.
-pub fn open_with(path: &Path, opts: &OpenOptions) -> Result<Arc<dyn ImageReader>> {
-    if opts.mmap {
-        return Err(Error::UnsupportedVariant("memory mapping is not implemented yet".into()));
-    }
+/// Same as [`open`].
+pub fn open_with(path: impl AsRef<Path>, opts: &OpenOptions) -> Result<Arc<dyn ImageReader>> {
+    open_path(path.as_ref(), opts)
+}
+
+/// Non-generic body of [`open_with`], compiled once for all path types.
+fn open_path(path: &Path, opts: &OpenOptions) -> Result<Arc<dyn ImageReader>> {
+    // Only some format features read the options.
     let _ = opts;
-    match probe(path)? {
+    match probe_path(path)? {
         #[cfg(feature = "bmp")]
         Some(FormatId::Bmp) => Ok(Arc::new(Reader(bmp::Bmp::open(path)?))),
         #[cfg(feature = "tiff")]

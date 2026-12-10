@@ -16,10 +16,17 @@
 //! Older files list no images (`Images number="0"`): the image files are
 //! then found by name, `<row> - <col>(fld <n> wv <ex> - <em>[ z <n>]
 //! [ time <n>]).tif`, the wave matched to the `Wavelength` filter names.
+//! MetaXpress 6.7 writes the same layout for IN Carta (files
+//! `t<t>_<well>_s<site>_w<wave>_z<z>.tif`, the Z projection as a separate
+//! `.xdce` in `<plate>_Projection/`, a wave with fewer z planes listed once
+//! per z with the same file). Waves there carry no name, so channels are
+//! named after their filters, and the exposure is given per image with the
+//! fraction of a millisecond in `unit`.
 //!
 //! Provenance: IN Cell Analyzer 2200 user manual (Cytiva, `doc/incell/`;
 //! image stack and TIFF output); own analysis of the public IN Cell
-//! acquisitions on the OME sample server (CC BY 4.0 / IDR); checked against
+//! acquisitions on the OME sample server (CC BY 4.0 / IDR) and of the
+//! MetaXpress acquisitions of Zenodo record 24465906 (CC BY 4.0); checked against
 //! Bio-Formats and bioformats-rs as black boxes. No GPL code consulted.
 //!
 //! **Author:** Joachim Danmayr
@@ -64,6 +71,23 @@ fn descendant<'a, 'i>(n: Node<'a, 'i>, name: &str) -> Option<Node<'a, 'i>> {
 
 fn num(n: Option<Node>, attr: &str) -> Option<f64> {
     n?.attribute(attr)?.trim().parse().ok().filter(|v: &f64| v.is_finite())
+}
+
+/// Exposure in seconds from an `Exposure` element. MetaXpress writes the
+/// fraction of a millisecond value into the unit (`time="14" unit=".89"`
+/// is 14.89 ms); other units are `ms` (also assumed when absent) or `s`.
+fn exposure_s(n: Option<Node>) -> Option<f64> {
+    let n = n?;
+    let time: f64 = n.attribute("time")?.trim().parse().ok().filter(|v: &f64| v.is_finite() && *v > 0.0)?;
+    let unit = n.attribute("unit").unwrap_or("ms").trim();
+    let ms = match unit {
+        "s" => return Some(time),
+        u if u.starts_with('.') && u.len() > 1 && u[1..].bytes().all(|b| b.is_ascii_digit()) => {
+            format!("{}{u}", time as u64).parse::<f64>().ok().filter(|_| time.fract() == 0.0)?
+        }
+        _ => time,
+    };
+    Some(ms / 1e3)
 }
 
 /// Fields of an image file name `<row> - <col>(fld <n> wv <wave>[ z <n>]
@@ -129,6 +153,7 @@ fn images_by_name(root: Node, dir: &Path) -> BTreeMap<(u32, u32, u32), Vec<Entry
             z,
             t,
             time_s: None,
+            exposure_s: None,
             position: None,
         });
     }
@@ -143,6 +168,7 @@ struct Entry {
     z: u32,
     t: u32,
     time_s: Option<f64>,
+    exposure_s: Option<f64>,
     position: Option<Position>,
 }
 
@@ -204,6 +230,7 @@ impl InCell {
                 z: index("z_index"),
                 t: index("time_index"),
                 time_s: im.attribute("timestamp_sec").and_then(|v| v.parse::<f64>().ok()).filter(|v| v.is_finite()),
+                exposure_s: exposure_s(child(im, "Exposure")),
                 position: (position != Position::default()).then_some(position),
             };
             groups.entry((row as u32, col as u32, index("field_index"))).or_default().push(entry);
@@ -252,14 +279,21 @@ impl InCell {
                     .or(wave_nodes.get(w as usize))
                     .copied();
                 let filter = |f: &str| node.and_then(|n| child(n, f));
-                let exposure = filter("Exposure");
+                // MetaXpress names a wave only by its filters.
+                let filter_name = || {
+                    let name = |f: &str| filter(f).and_then(|c| c.attribute("name")).filter(|s| !s.is_empty());
+                    match (name("ExcitationFilter"), name("EmissionFilter")) {
+                        (Some(ex), Some(em)) if ex != em => Some(format!("{ex} - {em}")),
+                        (ex, em) => em.or(ex).map(String::from),
+                    }
+                };
+                // Per-image exposure when the wave lists none.
+                let first_image = || groups.values().flatten().find(|e| e.wave == w).and_then(|e| e.exposure_s);
                 ChannelMeta {
-                    name: node.and_then(|n| n.attribute("name")).filter(|s| !s.is_empty()).map(String::from),
+                    name: node.and_then(|n| n.attribute("name")).filter(|s| !s.is_empty()).map(String::from).or_else(filter_name),
                     excitation_wavelength_nm: num(filter("ExcitationFilter"), "wavelength").filter(|v| *v > 0.0),
                     emission_wavelength_nm: num(filter("EmissionFilter"), "wavelength").filter(|v| *v > 0.0),
-                    exposure_s: num(exposure, "time")
-                        .filter(|v| *v > 0.0)
-                        .map(|v| if exposure.and_then(|e| e.attribute("unit")) == Some("s") { v } else { v / 1e3 }),
+                    exposure_s: exposure_s(filter("Exposure")).or_else(first_image),
                     ..Default::default()
                 }
             })
@@ -279,7 +313,11 @@ impl InCell {
                 let (Ok(c), Ok(z), Ok(t)) = (waves.binary_search(&e.wave), zs.binary_search(&e.z), ts.binary_search(&e.t)) else { continue };
                 let i = c + size_c * (z + size_z * t);
                 s.planes[i].get_or_insert_with(|| e.file.clone());
-                s.plane_meta[i] = PlaneMeta { delta_t_s: e.time_s, exposure_s: channels.get(c).and_then(|ch| ch.exposure_s), position: e.position };
+                s.plane_meta[i] = PlaneMeta {
+                    delta_t_s: e.time_s,
+                    exposure_s: e.exposure_s.or(channels.get(c).and_then(|ch| ch.exposure_s)),
+                    position: e.position,
+                };
                 t0 = match (t0, e.time_s) {
                     (Some(a), Some(b)) => Some(f64::min(a, b)),
                     (a, b) => a.or(b),
@@ -400,5 +438,15 @@ mod tests {
         assert_eq!(parse_name("C - 05(fld 2 wv DAPI - DAPI z 03).tif"), Some((3, 5, 1, "DAPI - DAPI".into(), 2, 0)));
         assert_eq!(parse_name("AB - 12(fld 1 wv FITC - FITC z 1 time 4).tif"), Some((28, 12, 0, "FITC - FITC".into(), 0, 3)));
         assert_eq!(parse_name("gain(wv DAPI).tif"), None);
+    }
+
+    #[test]
+    fn parses_exposures() {
+        let e = |xml: &str| exposure_s(Some(Document::parse(xml).unwrap().root_element()));
+        assert_eq!(e(r#"<Exposure time="14" unit=".89"/>"#), Some(0.01489));
+        assert_eq!(e(r#"<Exposure time="2" unit="ms"/>"#), Some(0.002));
+        assert_eq!(e(r#"<Exposure time="0.5" unit="s"/>"#), Some(0.5));
+        assert_eq!(e(r#"<Exposure time="0" unit="ms"/>"#), None);
+        assert_eq!(e(r#"<Exposure time="1.5" unit=".2"/>"#), None);
     }
 }

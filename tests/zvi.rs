@@ -29,7 +29,7 @@ fn sample(name: &str) -> std::path::PathBuf {
 #[test]
 fn synthetic_samples_match_spec_truth() {
     for t in read_tsv(&sample("truth.tsv")) {
-        let r = scopeio::open(&sample(&t["file"])).unwrap();
+        let r = scopeio::open(sample(&t["file"])).unwrap();
         let got = decode_level(r.as_ref(), 0, 0).unwrap().pixels;
         assert_eq!(crc(&got), t["crc32"], "{}", t["file"]);
     }
@@ -37,7 +37,7 @@ fn synthetic_samples_match_spec_truth() {
 
 #[test]
 fn synthetic_metadata() {
-    let r = scopeio::open(&sample("gray.zvi")).unwrap();
+    let r = scopeio::open(sample("gray.zvi")).unwrap();
     assert_eq!(r.format().id, scopeio::FormatId::Zvi);
     let m = r.series_meta(0).unwrap().clone();
     // Stored indices z 13..15 and channels 2, 4 become 0-based positions.
@@ -50,7 +50,7 @@ fn synthetic_metadata() {
     // Relative time of the item at c = 1, z = 2 (item 5).
     assert_eq!(r.plane_meta(0, Plane::new(1, 2, 0)).unwrap().delta_t_s, Some(7.5));
 
-    let c = scopeio::open(&sample("colour.zvi")).unwrap().series_meta(0).unwrap().clone();
+    let c = scopeio::open(sample("colour.zvi")).unwrap().series_meta(0).unwrap().clone();
     // Uncalibrated: no pixel size; the exposure from the image tags.
     assert_eq!((c.samples_per_pixel, c.physical_size.x_nm, c.channels[0].exposure_s), (3, None, Some(0.02)));
 }

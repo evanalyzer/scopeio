@@ -26,7 +26,7 @@ fn plate() -> std::path::PathBuf {
 
 #[test]
 fn synthetic_plate_matches_spec_truth() {
-    let r = scopeio::open(&plate()).unwrap();
+    let r = scopeio::open(plate()).unwrap();
     assert_eq!(r.format().id, scopeio::FormatId::ScanR);
     let truth = read_tsv(&root().join("tests/data/scanr/truth.tsv"));
     assert_eq!(r.series_count(), truth.len());
@@ -37,7 +37,7 @@ fn synthetic_plate_matches_spec_truth() {
 
 #[test]
 fn synthetic_metadata() {
-    let r = scopeio::open(&plate()).unwrap();
+    let r = scopeio::open(plate()).unwrap();
     let m = r.series_meta(0).unwrap();
     assert_eq!((m.size_c, m.size_z, m.size_t), (2, 2, 2));
     assert_eq!((m.channels[1].name.as_deref(), m.channels[1].exposure_s), (Some("gfp"), Some(0.25)));
@@ -68,7 +68,7 @@ fn corrupt_descriptor_does_not_panic() {
     let src = std::fs::read(plate()).unwrap();
     for cut in (0..src.len()).step_by(97) {
         std::fs::write(dir.join("experiment_descriptor.xml"), &src[..cut]).unwrap();
-        let _ = scopeio::open(&dir.join("experiment_descriptor.xml"));
+        let _ = scopeio::open(dir.join("experiment_descriptor.xml"));
     }
     std::fs::remove_dir_all(&dir).unwrap();
 }

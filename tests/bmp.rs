@@ -23,7 +23,7 @@ fn synthetic_samples_match_spec_truth() {
     let truth = read_tsv(&dir.join("truth.tsv"));
     assert!(!truth.is_empty());
     for t in truth {
-        let reader = scopeio::open(&dir.join(&t["file"])).unwrap_or_else(|e| panic!("{}: {e}", t["file"]));
+        let reader = scopeio::open(dir.join(&t["file"])).unwrap_or_else(|e| panic!("{}: {e}", t["file"]));
         let series = decode(reader.as_ref()).unwrap();
         assert_eq!(series[0].channels.to_string(), t["samples"], "{}", t["file"]);
         assert_eq!(crc(&series[0].pixels), t["crc32"], "{}", t["file"]);
@@ -70,14 +70,14 @@ fn regions_equal_crops_of_full_image() {
 #[test]
 fn metadata_of_rgba_and_gray_samples() {
     let dir = root().join("tests/data/bmp");
-    let rgba = scopeio::open(&dir.join("rgba32_v5.bmp")).unwrap();
+    let rgba = scopeio::open(dir.join("rgba32_v5.bmp")).unwrap();
     let meta = rgba.series_meta(0).unwrap();
     assert_eq!(meta.samples_per_pixel, 4);
     assert_eq!((meta.levels[0].size_x, meta.levels[0].size_y), (4, 3));
     let nm = meta.physical_size.x_nm.unwrap();
     assert!((nm - 1e9 / 2835.0).abs() < 1e-6);
 
-    let gray = scopeio::open(&dir.join("pal8_gray_topdown.bmp")).unwrap();
+    let gray = scopeio::open(dir.join("pal8_gray_topdown.bmp")).unwrap();
     assert_eq!(gray.series_meta(0).unwrap().samples_per_pixel, 1);
     let px: Vec<u8> = common::read(gray.as_ref(), 0, 0, Plane::default(), Region::new(0, 0, 6, 1)).unwrap();
     // Index (x * 3) % 256 in the top row of the identity palette.
@@ -87,7 +87,7 @@ fn metadata_of_rgba_and_gray_samples() {
 #[test]
 fn rejects_invalid_requests_and_files() {
     let dir = root().join("tests/data/bmp");
-    let reader = scopeio::open(&dir.join("rgb24_odd_width.bmp")).unwrap();
+    let reader = scopeio::open(dir.join("rgb24_odd_width.bmp")).unwrap();
     assert!(common::read(reader.as_ref(), 0, 0, Plane::new(1, 0, 0), Region::new(0, 0, 1, 1)).is_err());
     assert!(common::read(reader.as_ref(), 0, 0, Plane::default(), Region::new(2, 0, 2, 1)).is_err());
     assert!(common::read(reader.as_ref(), 1, 0, Plane::default(), Region::new(0, 0, 1, 1)).is_err());
