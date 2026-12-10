@@ -8,7 +8,12 @@ must return the same bytes as the Rust API.
 """
 
 import csv
+import os
 import pickle
+import subprocess
+import sys
+import sysconfig
+import threading
 import zlib
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -399,6 +404,42 @@ def test_parallel_reads_match_sequential():
                 got = list(pool.map(lambda p: r.read_region(channels=p[0], z=p[1], t=p[2]), planes))
                 for a, b in zip(got, expected):
                     np.testing.assert_array_equal(a, b)
+
+
+def test_parallel_tiles_match_sequential():
+    # On free-threaded CPython (PYTHON_GIL=0 in CI) the reads truly overlap.
+    with scopeio.open(DATA / "svs" / "synthetic.svs") as r:
+        jobs = []
+        for level, meta in enumerate(r.series[0].levels):
+            across, down = meta.tile_counts()
+            jobs += [(level, tx, ty) for ty in range(down) for tx in range(across)]
+        expected = [r.read_tile(tx, ty, level=level) for level, tx, ty in jobs]
+        threads = 8
+        barrier = threading.Barrier(threads)
+
+        def worker(offset):
+            barrier.wait()
+            # Each thread starts at another tile so reads of all tiles overlap.
+            order = [(i + offset) % len(jobs) for i in range(len(jobs))]
+            return {i: r.read_tile(jobs[i][1], jobs[i][2], level=jobs[i][0]) for i in order * 10}
+
+        with ThreadPoolExecutor(threads) as pool:
+            for got in pool.map(worker, range(threads)):
+                for i, tile in got.items():
+                    np.testing.assert_array_equal(tile, expected[i])
+
+
+@pytest.mark.skipif(not sysconfig.get_config_var("Py_GIL_DISABLED"), reason="needs free-threaded CPython")
+def test_free_threaded_build_keeps_the_gil_disabled():
+    # Without PYTHON_GIL (which would force it off), importing a module not
+    # declared GIL-free re-enables the GIL with a RuntimeWarning.
+    env = {k: v for k, v in os.environ.items() if k != "PYTHON_GIL"}
+    code = (
+        "import sys, scopeio\n"
+        "scopeio.open(sys.argv[1]).read_region()\n"
+        "assert not sys._is_gil_enabled(), 'the GIL was enabled'\n"
+    )
+    subprocess.run([sys.executable, "-W", "error::RuntimeWarning", "-c", code, str(DATA / "svs" / "synthetic.svs")], env=env, check=True)
 
 
 def test_close_and_context_manager():

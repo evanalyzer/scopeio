@@ -7,6 +7,15 @@
 //! Reads release the GIL, so Python threads decode tiles in parallel on one
 //! shared [`Reader`].
 //!
+//! The module is declared safe without the GIL (free-threaded CPython,
+//! 3.14t): nothing relies on the GIL for exclusion. [`Reader`] is frozen
+//! and keeps its state in a `Mutex` and a `PyOnceLock`, the size limit of
+//! reads is an atomic, metadata records are frozen and immutable, and
+//! rust-numpy guards its array borrow flags with a mutex, so two reads
+//! into the same `out` array fail cleanly instead of racing. As with the
+//! GIL (reads release it), Python code that touches an `out` array while a
+//! read fills it races on that memory.
+//!
 //! **Author:** Joachim Danmayr
 //! **Date:** 2026-11-30
 //!
@@ -84,7 +93,7 @@ fn supported_formats(py: Python<'_>) -> PyResult<Vec<Py<meta::FormatInfo>>> {
     scopeio::supported_formats().iter().map(|f| meta::FormatInfo::new(py, f)).collect()
 }
 
-#[pymodule]
+#[pymodule(gil_used = false)]
 fn _scopeio(m: &Bound<'_, PyModule>) -> PyResult<()> {
     let py = m.py();
     m.add("__version__", env!("CARGO_PKG_VERSION"))?;

@@ -11,8 +11,9 @@ pip install scopeio
 
 Prebuilt wheels are available for Linux (x86_64, aarch64, glibc and musl),
 macOS (Intel and Apple Silicon) and Windows (x64), for CPython 3.10 and
-later. Other platforms build from the source distribution, which needs a Rust
-toolchain.
+later, and for free-threaded CPython 3.14t on Linux (x86_64, aarch64), macOS
+(Apple Silicon) and Windows (x64). Other platforms build from the source
+distribution, which needs a Rust toolchain.
 
 **License:** [PolyForm Noncommercial 1.0.0](https://github.com/evanalyzer/scopeio/blob/main/LICENSE).
 Free for research, teaching and other noncommercial use. Commercial use
@@ -116,7 +117,10 @@ than the target, and the factor still to apply; it raises
 
 ### Parallel reads
 
-Reads release the GIL, and a reader can be shared between threads:
+Reads release the GIL, and a reader can be shared between threads. On
+free-threaded CPython (3.14t) the module runs without the GIL, so the rest of
+your Python code runs in parallel too. Don't touch an `out=` array from
+another thread while a read fills it.
 
 ```python
 from concurrent.futures import ThreadPoolExecutor
