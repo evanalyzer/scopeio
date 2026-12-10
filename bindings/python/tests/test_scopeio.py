@@ -266,6 +266,9 @@ def test_associated_dtypes():
         assert r.read_associated("label", dtype=np.float32).dtype == np.float32
         with pytest.raises(ValueError, match="float32"):
             r.read_associated("label", dtype=np.int16)
+        with pytest.raises(ValueError, match=str(label.dtype)):
+            r.read_associated("label", dtype=np.float64)
+        np.testing.assert_array_equal(r.read_associated("label", dtype=np.float32), label.astype(np.float32))
 
 
 def test_out_buffer():

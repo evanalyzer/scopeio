@@ -315,7 +315,8 @@ impl Reader {
     }
 
     /// Reads an associated image ("label", "macro", "thumbnail", or a name
-    /// from `associated_images`).
+    /// from `associated_images`). `dtype` as for `read_region`; a NumPy dtype
+    /// that doesn't match the stored one is reported after reading.
     #[pyo3(signature = (name, *, layout = "hwc", color_order = "rgb", dtype = None, value_range = None, scale = None, keep_alpha = false))]
     #[allow(clippy::too_many_arguments)]
     fn read_associated<'py>(
@@ -330,7 +331,9 @@ impl Reader {
         keep_alpha: bool,
     ) -> PyResult<Bound<'py, PyAny>> {
         let reader = self.get()?;
-        // The stored type of an associated image is known only once read.
+        // The core API gives an associated image's pixel type only by
+        // decoding it (`associated_images()` lists kinds, nothing more), so
+        // a NumPy dtype other than float32 is checked after reading.
         let dtype = parse_dtype(dtype.as_ref())?;
         let output = output_spec(layout, color_order, dtype.as_ref(), None, value_range, scale, keep_alpha)?;
         let kind = reader

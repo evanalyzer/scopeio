@@ -188,7 +188,10 @@ class Reader:
         scale: tuple[float, float] | None = None,
         keep_alpha: bool = False,
     ) -> npt.NDArray[Any]:
-        """Reads an associated image ("label", "macro", "thumbnail", ...)."""
+        """Reads an associated image ("label", "macro", "thumbnail", ...).
+
+        A NumPy dtype that doesn't match the stored one is reported after reading.
+        """
 
     def read_plane(
         self, series: int = 0, level: int = 0, *, c: int = 0, z: int = 0, t: int = 0, allow_large: bool = False
