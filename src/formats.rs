@@ -515,6 +515,8 @@ pub fn open_with(path: impl AsRef<Path>, opts: &OpenOptions) -> Result<Arc<dyn I
 
 /// Non-generic body of [`open_with`], compiled once for all path types.
 fn open_path(path: &Path, opts: &OpenOptions) -> Result<Arc<dyn ImageReader>> {
+    // Only some format features read the options.
+    let _ = opts;
     match probe_path(path)? {
         #[cfg(feature = "bmp")]
         Some(FormatId::Bmp) => Ok(Arc::new(Reader(bmp::Bmp::open(path)?))),
