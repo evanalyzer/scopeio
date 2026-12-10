@@ -5,7 +5,8 @@
 # Python package `scopeio`: the Rust reader as a compiled extension module
 # (crate bindings/python), built by maturin. It lives at the repository
 # root so the wheel can ship LICENSE, NOTICE and THIRD_PARTY_NOTICES.md.
-# Wheels are built in CI (.github/workflows/python.yml). Local development:
+# Built and tested in CI by the python, wheels and sdist jobs of
+# .github/workflows/ci.yml. Local development:
 #   pip install maturin && maturin develop --release && pytest bindings/python/tests
 
 [build-system]
