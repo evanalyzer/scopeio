@@ -35,6 +35,7 @@ class UnsupportedVariantError(ScopeioError): ...
 class CorruptFileError(ScopeioError): ...
 class OutOfRangeError(ScopeioError): ...
 class OutputMismatchError(ScopeioError): ...
+class MissingMetadataError(ScopeioError): ...
 
 # --- Reader -------------------------------------------------------------------
 
@@ -138,6 +139,15 @@ class Reader:
     ) -> npt.NDArray[Any]:
         """Reads an associated image ("label", "macro", "thumbnail", ...)."""
 
+    def read_plane(self, series: int = 0, level: int = 0, *, c: int = 0, z: int = 0, t: int = 0) -> npt.NDArray[Any]:
+        """Reads a whole plane of a level (channel c with its colour samples) as (H, W, C)."""
+
+    def thumbnail(self, max_side: int, *, series: int = 0) -> npt.NDArray[Any]:
+        """Overview image (every channel, z 0, t 0) whose longer side is max_side pixels, as (H, W, C)."""
+
+    def level_for_resolution(self, nm_per_px: float, *, series: int = 0) -> tuple[int, float]:
+        """(level, scale): the coarsest level not coarser than nm_per_px and the factor still to apply."""
+
     def close(self) -> None: ...
     def __enter__(self) -> Reader: ...
     def __exit__(
@@ -182,6 +192,10 @@ class LevelMeta(_Record):
     downsample: float
     def tile_size(self) -> tuple[int, int]: ...
     def tile_counts(self) -> tuple[int, int]: ...
+    def from_level0(self, x: int, y: int, width: int, height: int) -> tuple[int, int, int, int]:
+        """Level-0 region to this level's pixels (rounded outward, clipped to the level)."""
+    def to_level0(self, x: int, y: int, width: int, height: int) -> tuple[int, int, int, int]:
+        """Region in this level's pixels to level-0 pixels (rounded outward)."""
 
 @final
 class MicroscopeMeta(_Record):

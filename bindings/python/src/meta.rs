@@ -203,6 +203,30 @@ record! {
             let (w, h) = self.tile_size();
             (self.size_x.div_ceil(w.max(1)), self.size_y.div_ceil(h.max(1)))
         }
+
+        /// Converts a region in level-0 pixels to pixels of this level,
+        /// rounding outward and clipping to the level: `(x, y, width,
+        /// height)`. A region beyond the level has width or height 0.
+        #[pyo3(name = "from_level0")]
+        fn level0_to_level(&self, x: u64, y: u64, width: u64, height: u64) -> (u64, u64, u64, u64) {
+            let r = scopeio::Region::from_level0(scopeio::Region::new(x, y, width, height), &self.to_rust());
+            (r.x, r.y, r.width, r.height)
+        }
+
+        /// Converts a region in pixels of this level to level-0 pixels,
+        /// rounding outward: `(x, y, width, height)`.
+        fn to_level0(&self, x: u64, y: u64, width: u64, height: u64) -> (u64, u64, u64, u64) {
+            let r = scopeio::Region::new(x, y, width, height).to_level0(&self.to_rust());
+            (r.x, r.y, r.width, r.height)
+        }
+    }
+}
+
+impl LevelMeta {
+    fn to_rust(&self) -> scopeio::LevelMeta {
+        let mut l = scopeio::LevelMeta::default();
+        (l.size_x, l.size_y, l.tile, l.downsample) = (self.size_x, self.size_y, self.tile, self.downsample);
+        l
     }
 }
 

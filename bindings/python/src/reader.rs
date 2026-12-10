@@ -24,8 +24,8 @@ use pyo3::prelude::*;
 use pyo3::sync::PyOnceLock;
 use pyo3::types::PyTuple;
 use scopeio::{
-    AssociatedKind, ChannelSelect, ColorOrder, ImageBuf, ImageReader, Layout, OpenOptions, OutputShape, OutputSpec, OutputType, PixelBuf, PixelType,
-    PixelViewMut, Plane, Region, RegionRequest, TileRequest,
+    AssociatedKind, ChannelSelect, ColorOrder, ImageBuf, ImageReader, ImageReaderExt, Layout, OpenOptions, OutputShape, OutputSpec, OutputType,
+    PixelBuf, PixelType, PixelViewMut, Plane, Region, RegionRequest, TileRequest,
 };
 
 use crate::meta::{self, FormatInfo};
@@ -148,8 +148,9 @@ impl Reader {
     ///
     /// Width and height default to the rest of the level, so `read_region()`
     /// reads the whole plane. `channels` is a channel index or a list of
-    /// them; `samples` picks samples (0 red, 1 green, 2 blue) of one colour
-    /// channel. `dtype` is "native" (default), "float32", "normalized",
+    /// them (default: every channel, each with its colour samples);
+    /// `samples` picks samples (0 red, 1 green, 2 blue) of one colour
+    /// channel (channel 0 unless `channels` names one). `dtype` is "native" (default), "float32", "normalized",
     /// "significant_bits" or "normalized_shifted"; `value_range=(min, max)`
     /// or `scale=(scale, offset)` select a float32 rescale instead. `out`
     /// is a C-contiguous array of the output shape and dtype to fill.
@@ -285,6 +286,43 @@ impl Reader {
         image_to_array(py, img)
     }
 
+    /// Reads a whole plane of a level: channel `c` with its colour samples
+    /// (alpha dropped) at `z` and `t`, as an (H, W, C) array of the stored
+    /// type. The whole level is decoded; pick a small level of a large slide,
+    /// e.g. with `level_for_resolution`.
+    #[pyo3(signature = (series = 0, level = 0, *, c = 0, z = 0, t = 0))]
+    fn read_plane<'py>(&self, py: Python<'py>, series: usize, level: usize, c: u32, z: u32, t: u32) -> PyResult<Bound<'py, PyAny>> {
+        let reader = self.get()?;
+        let img = py.detach(|| reader.read_plane(series, level, Plane::new(c, z, t))).map_err(to_py_err)?;
+        image_to_array(py, img)
+    }
+
+    /// An overview image of a series (every channel, z 0, t 0) whose longer
+    /// side is `max_side` pixels, as an (H, W, C) array of the stored type.
+    ///
+    /// Shrinks the smallest sufficient level with a box filter, reading it
+    /// in bands, so memory stays small even without a pyramid. The stored
+    /// thumbnail is used if it is large enough and has the image's aspect
+    /// ratio. Smaller images are returned as they are, never enlarged.
+    #[pyo3(signature = (max_side, *, series = 0))]
+    fn thumbnail<'py>(&self, py: Python<'py>, max_side: u64, series: usize) -> PyResult<Bound<'py, PyAny>> {
+        let reader = self.get()?;
+        let img = py.detach(|| reader.thumbnail(series, max_side)).map_err(to_py_err)?;
+        image_to_array(py, img)
+    }
+
+    /// The level to read for a target pixel size of `nm_per_px` nanometres,
+    /// and the scale factor still to apply to it, as `(level, scale)`.
+    ///
+    /// The level is the coarsest one whose pixels are not larger than the
+    /// target; multiply its width and height by `scale` (1.0 if a level
+    /// matches, below 1.0 to shrink). Raises MissingMetadataError if the
+    /// series has no physical pixel size.
+    #[pyo3(signature = (nm_per_px, *, series = 0))]
+    fn level_for_resolution(&self, nm_per_px: f64, series: usize) -> PyResult<(usize, f64)> {
+        self.get()?.level_for_resolution(series, nm_per_px).map_err(to_py_err)
+    }
+
     /// Releases the file. Further reads raise ValueError.
     fn close(&self) {
         self.lock().take();
@@ -377,7 +415,7 @@ fn channel_select(channels: Option<&Bound<'_, PyAny>>, samples: Option<&Bound<'_
     let channels = channels.filter(|c| !c.is_none()).map(|c| one_or_many::<u32>(c, "channels")).transpose()?;
     let samples = samples.filter(|s| !s.is_none()).map(|s| one_or_many::<u8>(s, "samples")).transpose()?;
     Ok(match (channels, samples) {
-        (None, None) => ChannelSelect::Channel(0),
+        (None, None) => ChannelSelect::All,
         (Some(OneOrMany::One(c)), None) => ChannelSelect::Channel(c),
         (Some(OneOrMany::Many(cs)), None) => ChannelSelect::Channels(cs),
         (Some(OneOrMany::Many(_)), Some(_)) => return Err(PyValueError::new_err("samples need a single channel")),

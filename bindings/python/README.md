@@ -59,8 +59,8 @@ use `.squeeze()` for a 2-D array.
 
 | Option | Values |
 |---|---|
-| `channels` | channel index (default 0) or a list, e.g. `[0, 1, 2]` stacked into one array |
-| `samples` | sample (0 red, 1 green, 2 blue) or list of samples of one colour channel |
+| `channels` | channel index or a list, e.g. `[0, 1, 2]` stacked into one array; default: every channel |
+| `samples` | sample (0 red, 1 green, 2 blue) or list of samples of one colour channel (channel 0 unless `channels` names one) |
 | `layout` | `"hwc"` (OpenCV, scikit-image) or `"chw"` (PyTorch) |
 | `color_order` | `"rgb"` or `"bgr"` (OpenCV) |
 | `dtype` | `"native"` (stored type, lossless), `"float32"`, `"normalized"` (value / type maximum), `"significant_bits"` (12-bit data in uint16 → 0..1), `"normalized_shifted"` (like ImageJ) |
@@ -85,6 +85,25 @@ for tx in range(8):
 
 `read_tile(tile_x, tile_y, ...)` reads one native tile; the tile grid is
 `s.levels[i].tile_size()` and `tile_counts()`.
+
+Regions are in pixels of the requested level. `LevelMeta.from_level0(x, y,
+w, h)` and `to_level0(...)` convert from and to level-0 pixels (the
+coordinates OpenSlide uses), rounding outward.
+
+### Planes, thumbnails and resolution
+
+```python
+thumb = r.thumbnail(512)                        # longer side 512 px, any slide size
+level, scale = r.level_for_resolution(1000.0)   # level for 1 µm per pixel
+plane = r.read_plane(level=level, c=0, z=0, t=0)
+```
+
+`thumbnail` shrinks the smallest sufficient level with a box filter, reading
+it in bands, so a large image without a pyramid works too. It uses the stored
+thumbnail if that is large enough and has the image's aspect ratio.
+`level_for_resolution` returns the coarsest level whose pixels are not larger
+than the target, and the factor still to apply; it raises
+`MissingMetadataError` if the file has no physical pixel size.
 
 ### Parallel reads
 
@@ -122,7 +141,8 @@ scopeio.supported_formats()       # formats with extensions, for file dialogs
 
 `FileNotFoundError` and other `OSError`s for I/O; otherwise subclasses of
 `scopeio.ScopeioError`: `UnsupportedFormatError`, `UnsupportedVariantError`,
-`CorruptFileError`, `OutOfRangeError`, `OutputMismatchError`.
+`CorruptFileError`, `OutOfRangeError`, `OutputMismatchError`,
+`MissingMetadataError`.
 
 The full format list, format notes and benchmarks are in the
 [main README](https://github.com/evanalyzer/scopeio#readme).

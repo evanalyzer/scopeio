@@ -147,6 +147,15 @@ def test_channel_stacking():
             r.read_region(channels=[0, 1], samples=0)
 
 
+def test_default_reads_every_channel():
+    with scopeio.open(DATA / "tiff" / "gray3_planar.tif") as r:
+        planes = [r.read_region(channels=c)[..., 0] for c in range(3)]
+        np.testing.assert_array_equal(r.read_region(), np.stack(planes, axis=-1))
+        assert r.output_shape() == ((5, 8, 3), r.series[0].pixel_type)
+        # Samples without a channel still pick from channel 0.
+        np.testing.assert_array_equal(r.read_region(samples=0)[..., 0], planes[0])
+
+
 def test_dtype_conversions():
     with scopeio.open(DATA / "tiff" / "same_rgb16_le_chunky.tif") as r:
         native = r.read_region().astype(np.float64)
@@ -212,6 +221,54 @@ def test_out_of_range():
             r.read_region(0, 0, 1000, 1)
         with pytest.raises(OverflowError):
             r.read_region(-1, 0)
+
+
+# --- Planes, thumbnails, resolution ---------------------------------------------
+
+
+def test_read_plane():
+    with scopeio.open(DATA / "tiff" / "imagej_hyperstack.tif") as r:
+        s = r.series[0]
+        z, t = s.size_z - 1, s.size_t - 1
+        np.testing.assert_array_equal(r.read_plane(c=1, z=z, t=t), r.read_region(channels=1, z=z, t=t))
+        with pytest.raises(scopeio.OutOfRangeError):
+            r.read_plane(c=s.size_c)
+
+
+def test_thumbnail():
+    with scopeio.open(DATA / "ome-tiff" / "pyramid_u16.ome.tif") as r:
+        # Level 2 is 64 x 48: read as it is.
+        np.testing.assert_array_equal(r.thumbnail(64), r.read_region(level=2))
+        assert r.thumbnail(32).shape == (24, 32, 1)
+        # Never enlarged.
+        np.testing.assert_array_equal(r.thumbnail(1000), r.read_region())
+        with pytest.raises(scopeio.OutOfRangeError):
+            r.thumbnail(0)
+    with scopeio.open(DATA / "svs" / "synthetic.svs") as r:
+        thumb = r.thumbnail(20)
+        assert thumb.shape == (12, 20, 3) and thumb.dtype == np.uint8
+
+
+def test_level_for_resolution():
+    with scopeio.open(DATA / "svs" / "synthetic.svs") as r:  # 250 nm/px, levels 1x and 2x
+        assert r.level_for_resolution(250.0) == (0, 1.0)
+        assert r.level_for_resolution(1000.0) == (1, 0.5)
+        assert r.level_for_resolution(100.0) == (0, 2.5)
+        with pytest.raises(scopeio.OutOfRangeError):
+            r.level_for_resolution(0.0)
+    with scopeio.open(DATA / "ome-tiff" / "pyramid_u16.ome.tif") as r:
+        with pytest.raises(scopeio.MissingMetadataError):
+            r.level_for_resolution(1000.0)
+    assert issubclass(scopeio.MissingMetadataError, scopeio.ScopeioError)
+
+
+def test_level0_conversion():
+    with scopeio.open(DATA / "ome-tiff" / "pyramid_u16.ome.tif") as r:
+        level = r.series[0].levels[2]  # downsample 4, 64 x 48
+        assert level.from_level0(8, 20, 104, 100) == (2, 5, 26, 25)
+        assert level.to_level0(2, 5, 26, 25) == (8, 20, 104, 100)
+        x, y, w, h = level.from_level0(5000, 0, 100, 100)
+        assert w == 0 or h == 0
 
 
 # --- Threads, lifecycle, pickling ------------------------------------------------

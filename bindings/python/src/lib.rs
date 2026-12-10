@@ -36,6 +36,12 @@ create_exception!(
 );
 create_exception!(scopeio, CorruptFileError, ScopeioError, "The file content is invalid or truncated.");
 create_exception!(scopeio, OutOfRangeError, ScopeioError, "A series, level, tile, region, plane, channel or sample index is out of range.");
+create_exception!(
+    scopeio,
+    MissingMetadataError,
+    ScopeioError,
+    "The operation needs metadata the file does not record (e.g. the physical pixel size)."
+);
 create_exception!(scopeio, OutputMismatchError, ScopeioError, "An output array has the wrong dtype, shape or memory layout.");
 
 /// Converts a scopeio error into the matching Python exception.
@@ -49,6 +55,7 @@ pub(crate) fn to_py_err(e: scopeio::Error) -> PyErr {
         Error::Corrupt(m) => CorruptFileError::new_err(m),
         Error::OutOfRange(m) => OutOfRangeError::new_err(m),
         Error::TypeMismatch(m) => OutputMismatchError::new_err(m),
+        Error::MissingMetadata(m) => MissingMetadataError::new_err(m),
         other => ScopeioError::new_err(other.to_string()),
     }
 }
@@ -92,5 +99,6 @@ fn _scopeio(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add("CorruptFileError", py.get_type::<CorruptFileError>())?;
     m.add("OutOfRangeError", py.get_type::<OutOfRangeError>())?;
     m.add("OutputMismatchError", py.get_type::<OutputMismatchError>())?;
+    m.add("MissingMetadataError", py.get_type::<MissingMetadataError>())?;
     Ok(())
 }
