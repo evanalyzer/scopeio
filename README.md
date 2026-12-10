@@ -15,18 +15,28 @@ Java, no C libraries, no unsafe code outside the I/O layer.
 ## Usage
 
 ```rust
-use scopeio::{ChannelSelect, Layout, OutputSpec, Region, RegionRequest};
+use scopeio::RegionRequest;
 
 let reader = scopeio::open("image.ome.tif".as_ref())?;
 let meta = reader.series_meta(0)?;
 println!("{} x {} px, {} channels", meta.levels[0].size_x, meta.levels[0].size_y, meta.size_c);
 
 // A 512 x 512 region of level 0, channels 0..3 as CHW.
-let mut req = RegionRequest::new(0, 0, Region::new(0, 0, 512, 512));
-req.channels = ChannelSelect::Channels(vec![0, 1, 2]);
-req.output = OutputSpec { layout: Layout::Chw, ..Default::default() };
+let req = RegionRequest::region(0, 0, 512, 512).channels([0, 1, 2]).chw();
 let data: Vec<u16> = reader.read_region(&req)?.into_vec()?;
+
+// The same region of level 1, all channels, normalised to 0..1 f32.
+let req = RegionRequest::region(0, 0, 512, 512).level(1).f32_normalized();
+let data: Vec<f32> = reader.read_region(&req)?.into_vec()?;
 ```
+
+`RegionRequest::region(x, y, w, h)` starts at series 0, level 0, z 0, t 0,
+all channels and default output; chained setters (`.series()`, `.level()`,
+`.z()`, `.t()`, `.plane()`, `.channel()`, `.channels()`, `.samples()`,
+`.hwc()` / `.chw()`, `.bgr()`, `.f32()`, `.f32_normalized()`, `.dtype()`,
+`.keep_alpha()`, `.output()`) change one part each. The public fields and
+`RegionRequest::new` work as before; `TileRequest::tile(tx, ty)` and
+`OutputSpec::default()` take the same setters.
 
 Lengths are in nanometres and times in seconds throughout. Each format and
 each optional codec is a cargo feature; all are on by default.
@@ -56,8 +66,7 @@ channels from one decode of each tile, e.g. red and blue as a `[2, H, W]`
 tensor with `Layout::Chw`:
 
 ```rust
-req.channels = ChannelSelect::Samples { channel: 0, samples: vec![0, 2] };
-req.output = OutputSpec { layout: Layout::Chw, ..Default::default() };
+let req = RegionRequest::region(0, 0, 512, 512).samples(0, [0, 2]).chw();
 ```
 
 For a 4096 x 4096 region of an RGB JPEG slide (CMU-1.svs) one `Samples`

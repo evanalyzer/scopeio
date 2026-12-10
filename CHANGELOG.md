@@ -19,6 +19,13 @@ log.
 - `ChannelSelect::All`: every channel of the series, each with all its
   samples (an RGB image gives 3 output channels, a 4-channel fluorescence
   image 4). Same decoding path and output as `Channels(0..size_c)`.
+- Builder-style requests: `RegionRequest::region(x, y, w, h)` and
+  `TileRequest::tile(tx, ty)` with chained by-value setters (`series`,
+  `level`, `z`, `t`, `plane`, `channel`, `channels`, `samples`,
+  `all_channels`, `output`, `layout`, `hwc`, `chw`, `color_order`, `bgr`,
+  `dtype`, `f32`, `f32_normalized`, `keep_alpha`); the output setters also
+  on `OutputSpec` (`OutputSpec::default().chw().f32_normalized()`). The
+  public fields and `RegionRequest::new` are unchanged.
 
 - Mass spectrometry imaging settings: `SeriesMeta::mass_spectrometry` with
   the new `MassSpectrometryMeta` (technique, ion polarity, primary ion,

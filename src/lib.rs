@@ -24,12 +24,10 @@
 //! kornia-rs, OpenCV, ndarray or tch:
 //!
 //! ```no_run
-//! use scopeio::{ChannelSelect, Layout, OutputSpec, Region, RegionRequest};
+//! use scopeio::RegionRequest;
 //!
 //! let reader = scopeio::open("image.ome.tif".as_ref())?;
-//! let mut req = RegionRequest::new(0, 0, Region::new(0, 0, 512, 512));
-//! req.channels = ChannelSelect::Channels(vec![0, 1, 2]);
-//! req.output = OutputSpec { layout: Layout::Chw, ..Default::default() };
+//! let req = RegionRequest::region(0, 0, 512, 512).channels([0, 1, 2]).chw();
 //! let img = reader.read_region(&req)?; // [3, 512, 512]
 //! let data: Vec<u16> = img.into_vec()?;
 //! # Ok::<(), scopeio::Error>(())

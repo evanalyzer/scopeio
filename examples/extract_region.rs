@@ -19,7 +19,7 @@
 
 use std::io::Write;
 
-use scopeio::{ChannelSelect, OutputSpec, OutputType, Region, RegionRequest};
+use scopeio::{Plane, RegionRequest};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut args: Vec<String> = std::env::args().skip(1).collect();
@@ -46,9 +46,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("{}: series {series} level {level}, {}x{} px, region {w}x{h} at ({x}, {y})", reader.format().name, lv.size_x, lv.size_y);
 
     // Samples as f32, then stretched to 0..255 over the region's range.
-    let mut req = RegionRequest::new(series, level, Region::new(x, y, w, h));
-    (req.z, req.t, req.channels) = (z, t, ChannelSelect::Channel(c));
-    req.output = OutputSpec { dtype: OutputType::F32, ..Default::default() };
+    let req = RegionRequest::region(x, y, w, h).series(series).level(level).plane(Plane::new(c, z, t)).f32();
     let image = reader.read_region(&req)?;
     let channels = image.channels as usize;
     let samples: Vec<f32> = image.into_vec()?;
