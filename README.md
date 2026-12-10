@@ -47,6 +47,38 @@ coordinates. `Region::from_level0(region, &level)` and
 Lengths are in nanometres and times in seconds throughout. Each format and
 each optional codec is a cargo feature; all are on by default.
 
+### Channels and samples
+
+A **channel** is one logical image of a plane: a fluorophore, or one RGB
+colour image. A **sample** is one component of a pixel in that channel: R,
+G, B, A. `SeriesMeta::size_c` counts channels and
+`SeriesMeta::samples_per_pixel` the samples per pixel of each channel;
+`ImageBuf::channels` is the number of output channels after the selection
+(the C of `[H, W, C]` / `[C, H, W]`).
+
+| File | `size_c` | `samples_per_pixel` | `ChannelSelect::All` (default) returns |
+|---|---|---|---|
+| RGB brightfield slide | 1 | 3 | 3 output channels: R, G, B |
+| 4-channel fluorescence | 4 | 1 | 4 output channels, one per fluorophore |
+
+```rust
+use scopeio::RegionRequest;
+
+// RGB brightfield slide: 1 channel x 3 samples.
+let slide = scopeio::open("slide.svs")?;
+let rgb = slide.read_region(&RegionRequest::region(0, 0, 512, 512))?; // [512, 512, 3]
+// Red and blue samples of channel 0, from one decode: [2, 512, 512].
+let red_blue = slide.read_region(&RegionRequest::region(0, 0, 512, 512).samples(0, [0, 2]).chw())?;
+
+// 4-channel fluorescence image: 4 channels x 1 sample.
+let cells = scopeio::open("cells.ome.tif")?;
+let all = cells.read_region(&RegionRequest::region(0, 0, 512, 512).chw())?; // [4, 512, 512]
+let dapi = cells.read_region(&RegionRequest::region(0, 0, 512, 512).channel(0))?; // [512, 512, 1]
+```
+
+Alpha is dropped unless `.keep_alpha(true)` is set; `.bgr()` reorders
+colour channels, while `.samples()` keeps the stored order you give it.
+
 ### Output options
 
 `OutputSpec::dtype` converts in the same pass as the read, without a native

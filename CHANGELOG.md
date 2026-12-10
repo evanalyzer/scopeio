@@ -50,6 +50,9 @@ log.
   returns an `ndarray::Array3<T>` of shape `[H, W, C]` or `[C, H, W]`
   (following `layout`) without copying; `scopeio::ndarray` re-exports the
   crate. New optional dependency `ndarray` 0.17 (MIT OR Apache-2.0).
+- "Channels and samples" section in the README and crate docs: channel vs
+  sample, `size_c` and `samples_per_pixel` for an RGB slide and a
+  4-channel fluorescence image, and what `ChannelSelect::All` returns.
 - Mass spectrometry imaging settings: `SeriesMeta::mass_spectrometry` with
   the new `MassSpectrometryMeta` (technique, ion polarity, primary ion,
   primary energy, probe current, analyser), `MassSpectrometryTechnique`
