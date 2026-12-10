@@ -379,6 +379,37 @@ impl TiffImage {
         Ok(Some(end - t.offsets[0]))
     }
 
+    /// Checks that an uncompressed image stores the bytes of all its pixels
+    /// within the file, so a corrupt size is refused before a buffer for it
+    /// is allocated. Compressed images are not checked.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`Error::Corrupt`] if the chunks inside the file are smaller
+    /// than the pixels need (empty or truncated chunks, or an image size far
+    /// beyond its data).
+    pub fn check_uncompressed_size(&self, tiff: &TiffFile) -> Result<()> {
+        if self.compression != compression::NONE {
+            return Ok(());
+        }
+        let (samples, planes) = if self.separate { (1, self.spp as u128) } else { (self.spp as u128, 1) };
+        let row = (self.width as u128 * samples * self.bits as u128).div_ceil(8);
+        let needed = row * self.height as u128 * planes;
+        let t = self.tables(tiff)?;
+        // Only chunks that lie within the file count.
+        let stored: u128 = t
+            .offsets
+            .iter()
+            .zip(t.counts.iter())
+            .filter(|&(&o, &c)| o != 0 && o.checked_add(c).is_some_and(|end| end <= tiff.len))
+            .map(|(_, &c)| c as u128)
+            .sum();
+        if stored < needed {
+            return Err(Error::Corrupt(format!("uncompressed TIFF image of {} x {} px stores {stored} of {needed} bytes", self.width, self.height)));
+        }
+        Ok(())
+    }
+
     /// Offset of the first chunk.
     pub fn data_start(&self, tiff: &TiffFile) -> Result<u64> {
         Ok(self.tables(tiff)?.offsets[0])

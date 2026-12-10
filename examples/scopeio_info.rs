@@ -71,7 +71,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
         let Some(level) = meta.levels.get(level_index) else { continue };
         let mut req = RegionRequest::new(series, level_index, crop.unwrap_or(Region::new(0, 0, level.size_x, level.size_y)));
-        req.output = OutputSpec { keep_alpha: true, ..Default::default() };
+        // One channel at a time; the buffer is shaped for one.
+        (req.channels, req.output) = (ChannelSelect::Channel(0), OutputSpec { keep_alpha: true, ..Default::default() });
         let shape = reader.output_shape(&req)?;
         // One buffer, reused for every plane.
         let mut buf = PixelBuf::zeros(shape.pixel_type, shape.len());

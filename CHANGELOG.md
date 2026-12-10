@@ -99,6 +99,15 @@ log.
 
 ### Fixed
 
+- TIFF-based readers (SVS, LSM, NDPI, QPTIFF, SCN, Philips, BIF, VSI
+  thumbnail): an uncompressed label, macro or thumbnail whose size exceeds
+  the bytes its strips or tiles store in the file is refused as `Corrupt`
+  before its buffer is allocated. A fuzzed LSM file claiming a 143523882 x
+  2 px thumbnail in 12 bytes decoded 861 MB of zeros for 5 s (over the
+  fuzzer's 30 s limit under the sanitizer); it is now a regression input.
+- `scopeio_info` example: multichannel files failed with `TypeMismatch`
+  since `ChannelSelect::All` became the default; it sizes its buffer for
+  one channel again.
 - IN Cell reader, MetaXpress 6.7 `.xdce` files (IN Carta layout): channels
   were unnamed and are now named after their filters. The exposure is now
   read per image, and MetaXpress's `time="14" unit=".89"` as 14.89 ms (was
