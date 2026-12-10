@@ -106,6 +106,26 @@ fn all_channels_is_the_default_and_equals_the_explicit_list() {
 }
 
 #[test]
+fn level0_regions_convert_to_covering_level_regions() {
+    let r = open("tests/data/ome-tiff/pyramid_u16.ome.tif");
+    let meta = r.series_meta(0).unwrap();
+    assert!(meta.levels.len() > 1);
+    let l0 = &meta.levels[0];
+    let r0 = Region::new(l0.size_x / 3 + 1, l0.size_y / 4 + 1, l0.size_x / 3, l0.size_y / 2);
+    for (index, level) in meta.levels.iter().enumerate().skip(1) {
+        assert!(level.downsample > 1.0);
+        let local = Region::from_level0(r0, level);
+        // Readable at that level, and covering the level-0 region.
+        assert!(r.read_region(&RegionRequest::region(local.x, local.y, local.width, local.height).level(index)).is_ok());
+        let back = local.to_level0(level);
+        assert!(back.x <= r0.x && back.y <= r0.y, "level {index}: {back:?} vs {r0:?}");
+        assert!(back.x + back.width >= r0.x + r0.width && back.y + back.height >= r0.y + r0.height, "level {index}: {back:?} vs {r0:?}");
+        // The whole level-0 image maps to the whole level.
+        assert_eq!(Region::from_level0(Region::new(0, 0, l0.size_x, l0.size_y), level), Region::new(0, 0, level.size_x, level.size_y));
+    }
+}
+
+#[test]
 fn channels_selection_matches_single_channels() {
     let r = open("tests/data/tiff/gray3_planar.tif");
     let stacked = read(r.as_ref(), ChannelSelect::Channels(vec![2, 0]), OutputSpec { layout: Layout::Chw, ..Default::default() });

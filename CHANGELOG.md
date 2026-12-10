@@ -30,6 +30,11 @@ log.
   `dtype`, `f32`, `f32_normalized`, `keep_alpha`); the output setters also
   on `OutputSpec` (`OutputSpec::default().chw().f32_normalized()`). The
   public fields and `RegionRequest::new` are unchanged.
+- `Region::from_level0(region, &LevelMeta)` and
+  `Region::to_level0(&LevelMeta)` convert between level-0 pixels and
+  pixels of a pyramid level, using `downsample` and rounding outward so
+  the result covers the original. Documented that a request's region is
+  in pixels of the requested level (OpenSlide uses level-0 coordinates).
 
 - Mass spectrometry imaging settings: `SeriesMeta::mass_spectrometry` with
   the new `MassSpectrometryMeta` (technique, ion polarity, primary ion,

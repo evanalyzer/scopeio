@@ -38,6 +38,12 @@ all channels and default output; chained setters (`.series()`, `.level()`,
 `RegionRequest::new` work as before; `TileRequest::tile(tx, ty)` and
 `OutputSpec::default()` take the same setters.
 
+A region is in pixels of the requested level, not of level 0: at a level
+with downsample 4, `region(0, 0, 256, 256)` covers 1024 x 1024 level-0
+pixels. OpenSlide's `read_region` instead takes the origin in level-0
+coordinates. `Region::from_level0(region, &level)` and
+`region.to_level0(&level)` convert between the two, rounding outward.
+
 Lengths are in nanometres and times in seconds throughout. Each format and
 each optional codec is a cargo feature; all are on by default.
 

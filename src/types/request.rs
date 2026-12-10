@@ -179,7 +179,8 @@ macro_rules! request_setters {
             self
         }
 
-        /// Sets the resolution level (0 is full resolution).
+        /// Sets the resolution level (0 is full resolution). A region is
+        /// in pixels of this level.
         #[must_use]
         pub fn level(mut self, level: usize) -> Self {
             self.level = level;
@@ -320,6 +321,8 @@ pub struct TileRequest {
 }
 
 /// Request for any region of one plane.
+///
+/// `region` is in pixels of `level`, not of level 0.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct RegionRequest {
     pub series: usize,
@@ -327,6 +330,8 @@ pub struct RegionRequest {
     pub z: u32,
     pub t: u32,
     pub channels: ChannelSelect,
+    /// Pixels of the requested `level`, not of level 0 (unlike OpenSlide);
+    /// see [`Region::from_level0`].
     pub region: Region,
     pub output: OutputSpec,
 }
@@ -340,7 +345,11 @@ impl RegionRequest {
 
     /// Request for the region at (`x`, `y`) of `width` x `height` pixels:
     /// series 0, level 0, z 0, t 0, all channels, default output. Chain the
-    /// setters to change any of them:
+    /// setters to change any of them.
+    ///
+    /// The region is in pixels of the level finally requested with
+    /// [`level`](Self::level), not of level 0 (OpenSlide uses level-0
+    /// coordinates for the origin); convert with [`Region::from_level0`].
     ///
     /// ```
     /// use scopeio::{ChannelSelect, Layout, RegionRequest};
