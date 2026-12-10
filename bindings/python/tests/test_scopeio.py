@@ -171,6 +171,19 @@ def test_index_errors():
             r.read_region(samples="0")
 
 
+def test_bool_indexes_rejected():
+    bools = (True, False, np.True_, [0, True], np.array([True, False]))
+    with scopeio.open(DATA / "tiff" / "same_rgb16_le_chunky.tif") as r:
+        for b in bools:
+            with pytest.raises(TypeError, match="channels must be an int or a sequence of ints, not bool"):
+                r.read_region(channels=b)
+            with pytest.raises(TypeError, match="samples must be an int or a sequence of ints, not bool"):
+                r.read_region(samples=b)
+        # Ordinary ints and integer arrays still work.
+        np.testing.assert_array_equal(r.read_region(samples=np.array([0, 1])), r.read_region(samples=[0, 1]))
+        assert r.read_region(channels=0).shape[-1] == 3
+
+
 def test_numpy_indexes():
     with scopeio.open(DATA / "tiff" / "gray3_planar.tif") as r:
         np.testing.assert_array_equal(r.read_region(channels=np.int64(2)), r.read_region(channels=2))

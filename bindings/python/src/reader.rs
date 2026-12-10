@@ -23,7 +23,7 @@ use numpy::{Element, IntoPyArray, PyArray3, PyArrayMethods, PyUntypedArray, PyUn
 use pyo3::exceptions::{PyMemoryError, PyTypeError, PyValueError};
 use pyo3::prelude::*;
 use pyo3::sync::PyOnceLock;
-use pyo3::types::{PyBytes, PyString, PyTuple};
+use pyo3::types::{PyBool, PyBytes, PyString, PyTuple};
 use scopeio::{
     AssociatedKind, ChannelSelect, ColorOrder, ImageBuf, ImageReader, ImageReaderExt, Layout, OpenOptions, OutputShape, OutputSpec, OutputType,
     PixelBuf, PixelType, PixelViewMut, Plane, Region, RegionRequest, TileRequest,
@@ -551,8 +551,12 @@ enum OneOrMany<T> {
 /// else, including str and bytes.
 fn one_or_many<T: TryFrom<u64> + Copy>(v: &Bound<'_, PyAny>, what: &str, max: u64) -> PyResult<OneOrMany<T>> {
     let not_ints = || PyTypeError::new_err(format!("{what} must be an int or a sequence of ints"));
+    let not_bool = || PyTypeError::new_err(format!("{what} must be an int or a sequence of ints, not bool"));
     if v.is_instance_of::<PyString>() || v.is_instance_of::<PyBytes>() {
         return Err(not_ints());
+    }
+    if is_bool(v)? {
+        return Err(not_bool());
     }
     if let Some(i) = as_index(v)? {
         return check_index(&i, what, max).map(OneOrMany::One);
@@ -563,10 +567,26 @@ fn one_or_many<T: TryFrom<u64> + Copy>(v: &Bound<'_, PyAny>, what: &str, max: u6
     }
     let mut items = Vec::new();
     for item in v.try_iter().map_err(|_| not_ints())? {
-        let i = as_index(&item?)?.ok_or_else(not_ints)?;
+        let item = item?;
+        if is_bool(&item)? {
+            return Err(not_bool());
+        }
+        let i = as_index(&item)?.ok_or_else(not_ints)?;
         items.push(check_index(&i, what, max)?);
     }
     Ok(OneOrMany::Many(items))
+}
+
+/// True for a Python bool (an int subclass: `True` would pass as index one)
+/// or a NumPy bool scalar, found by its type's module and name without
+/// importing NumPy: `numpy.bool` (NumPy 2) or `numpy.bool_` (NumPy 1). The
+/// items of a bool array are such scalars.
+fn is_bool(v: &Bound<'_, PyAny>) -> PyResult<bool> {
+    if v.is_instance_of::<PyBool>() {
+        return Ok(true);
+    }
+    let ty = v.get_type();
+    Ok(ty.module()?.to_str()? == "numpy" && matches!(ty.name()?.to_str()?, "bool" | "bool_"))
 }
 
 /// `operator.index(v)`, or `None` if `v` is not an integer (NumPy arrays

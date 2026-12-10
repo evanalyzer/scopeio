@@ -16,7 +16,8 @@ log.
   - Every channel is read unless `channels` is given, like
     `ChannelSelect::All`. `channels=` and `samples=` take Python or NumPy
     ints, sequences or 1-D integer arrays; a negative or too large index
-    raises `ValueError` naming it.
+    raises `ValueError` naming it, and a bool (Python or NumPy) raises
+    `TypeError`.
   - `dtype=` takes a conversion name (`"native"`, `"normalized"`,
     `"significant_bits"`, `"normalized_shifted"`) or a NumPy dtype:
     float32 or the image's stored dtype.
