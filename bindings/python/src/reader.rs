@@ -23,7 +23,7 @@ use numpy::{Element, IntoPyArray, PyArray3, PyArrayMethods, PyUntypedArray, PyUn
 use pyo3::exceptions::{PyMemoryError, PyTypeError, PyValueError};
 use pyo3::prelude::*;
 use pyo3::sync::PyOnceLock;
-use pyo3::types::PyTuple;
+use pyo3::types::{PyString, PyTuple};
 use scopeio::{
     AssociatedKind, ChannelSelect, ColorOrder, ImageBuf, ImageReader, ImageReaderExt, Layout, OpenOptions, OutputShape, OutputSpec, OutputType,
     PixelBuf, PixelType, PixelViewMut, Plane, Region, RegionRequest, TileRequest,
@@ -184,8 +184,10 @@ impl Reader {
     /// reads the whole plane. `channels` is a channel index or a list of
     /// them (default: every channel, each with its colour samples);
     /// `samples` picks samples (0 red, 1 green, 2 blue) of one colour
-    /// channel (channel 0 unless `channels` names one). `dtype` is "native" (default), "float32", "normalized",
-    /// "significant_bits" or "normalized_shifted"; `value_range=(min, max)`
+    /// channel (channel 0 unless `channels` names one). `dtype` is a
+    /// conversion name, "native" (default), "normalized", "significant_bits"
+    /// or "normalized_shifted", or a NumPy dtype: float32 or the image's own
+    /// stored dtype (same as "native"); `value_range=(min, max)`
     /// or `scale=(scale, offset)` select a float32 rescale instead. `out`
     /// is a C-contiguous array of the output shape and dtype to fill.
     ///
@@ -213,7 +215,7 @@ impl Reader {
         samples: Option<Bound<'py, PyAny>>,
         layout: &str,
         color_order: &str,
-        dtype: Option<&str>,
+        dtype: Option<Bound<'_, PyAny>>,
         value_range: Option<(f32, f32)>,
         scale: Option<(f32, f32)>,
         keep_alpha: bool,
@@ -221,7 +223,9 @@ impl Reader {
         allow_large: bool,
     ) -> PyResult<Bound<'py, PyAny>> {
         let reader = self.get()?;
-        let output = output_spec(layout, color_order, dtype, value_range, scale, keep_alpha)?;
+        let dtype = parse_dtype(dtype.as_ref())?;
+        let native = series_type(reader.as_ref(), series, dtype.as_ref())?;
+        let output = output_spec(layout, color_order, dtype.as_ref(), native, value_range, scale, keep_alpha)?;
         let channels = channel_select(channels.as_ref(), samples.as_ref())?;
         let req = region_request(reader.as_ref(), [x, y], [width, height], series, level, z, t, channels, output)?;
         let shape = reader.output_shape(&req).map_err(to_py_err)?;
@@ -249,7 +253,7 @@ impl Reader {
         samples: Option<Bound<'py, PyAny>>,
         layout: &str,
         color_order: &str,
-        dtype: Option<&str>,
+        dtype: Option<Bound<'_, PyAny>>,
         value_range: Option<(f32, f32)>,
         scale: Option<(f32, f32)>,
         keep_alpha: bool,
@@ -257,7 +261,9 @@ impl Reader {
         allow_large: bool,
     ) -> PyResult<Bound<'py, PyAny>> {
         let reader = self.get()?;
-        let output = output_spec(layout, color_order, dtype, value_range, scale, keep_alpha)?;
+        let dtype = parse_dtype(dtype.as_ref())?;
+        let native = series_type(reader.as_ref(), series, dtype.as_ref())?;
+        let output = output_spec(layout, color_order, dtype.as_ref(), native, value_range, scale, keep_alpha)?;
         let channels = channel_select(channels.as_ref(), samples.as_ref())?;
         let rect = reader.series_meta(series).and_then(|s| s.level(level)?.tile_rect(tile_x, tile_y)).map_err(to_py_err)?;
         let region = RegionRequest { series, level, z, t, channels: channels.clone(), region: rect, output };
@@ -289,14 +295,16 @@ impl Reader {
         samples: Option<Bound<'_, PyAny>>,
         layout: &str,
         color_order: &str,
-        dtype: Option<&str>,
+        dtype: Option<Bound<'_, PyAny>>,
         value_range: Option<(f32, f32)>,
         scale: Option<(f32, f32)>,
         keep_alpha: bool,
         allow_large: bool,
     ) -> PyResult<((usize, usize, usize), &'static str)> {
         let reader = self.get()?;
-        let output = output_spec(layout, color_order, dtype, value_range, scale, keep_alpha)?;
+        let dtype = parse_dtype(dtype.as_ref())?;
+        let native = series_type(reader.as_ref(), series, dtype.as_ref())?;
+        let output = output_spec(layout, color_order, dtype.as_ref(), native, value_range, scale, keep_alpha)?;
         let channels = channel_select(channels.as_ref(), samples.as_ref())?;
         let req = region_request(reader.as_ref(), [x, y], [width, height], series, level, z, t, channels, output)?;
         let shape = reader.output_shape(&req).map_err(to_py_err)?;
@@ -315,13 +323,15 @@ impl Reader {
         name: &str,
         layout: &str,
         color_order: &str,
-        dtype: Option<&str>,
+        dtype: Option<Bound<'_, PyAny>>,
         value_range: Option<(f32, f32)>,
         scale: Option<(f32, f32)>,
         keep_alpha: bool,
     ) -> PyResult<Bound<'py, PyAny>> {
         let reader = self.get()?;
-        let output = output_spec(layout, color_order, dtype, value_range, scale, keep_alpha)?;
+        // The stored type of an associated image is known only once read.
+        let dtype = parse_dtype(dtype.as_ref())?;
+        let output = output_spec(layout, color_order, dtype.as_ref(), None, value_range, scale, keep_alpha)?;
         let kind = reader
             .associated_images()
             .iter()
@@ -329,6 +339,12 @@ impl Reader {
             .cloned()
             .unwrap_or_else(|| associated_kind(name));
         let img = py.detach(|| reader.read_associated(&kind, &output)).map_err(to_py_err)?;
+        if let Some(DtypeArg::Numpy(name)) = &dtype
+            && name != "float32"
+            && name != meta::dtype_name(img.data.pixel_type())
+        {
+            return Err(dtype_error(name, img.data.pixel_type()));
+        }
         image_to_array(py, img)
     }
 
@@ -418,10 +434,68 @@ impl Reader {
 
 // --- Argument parsing ---------------------------------------------------------
 
+/// A `dtype=` argument, parsed before the image's pixel type is known.
+enum DtypeArg {
+    /// A conversion name ("native", "normalized", ...).
+    Output(OutputType),
+    /// A NumPy dtype by its name ("float32", "uint16", ...): float32 or
+    /// the image's stored type.
+    Numpy(String),
+}
+
+const CONVERSIONS: &str = "'native', 'normalized', 'significant_bits' or 'normalized_shifted'";
+
+/// Parses `dtype=`: a conversion name (checked first, any case), else
+/// whatever `numpy.dtype(...)` accepts, in native byte order.
+fn parse_dtype(dtype: Option<&Bound<'_, PyAny>>) -> PyResult<Option<DtypeArg>> {
+    let Some(d) = dtype else { return Ok(None) };
+    if let Ok(s) = d.cast::<PyString>() {
+        let output = match s.to_str()?.to_ascii_lowercase().as_str() {
+            "native" => Some(OutputType::Native),
+            "normalized" => Some(OutputType::F32Normalized),
+            "significant_bits" => Some(OutputType::F32SignificantBits),
+            "normalized_shifted" => Some(OutputType::F32NormalizedShifted),
+            _ => None,
+        };
+        if let Some(o) = output {
+            return Ok(Some(DtypeArg::Output(o)));
+        }
+    }
+    let invalid = || {
+        PyValueError::new_err(format!(
+            "dtype must be one of {CONVERSIONS} or a NumPy dtype, not {}",
+            d.repr().map_or_else(|_| "?".into(), |r| r.to_string())
+        ))
+    };
+    let dt = d.py().import("numpy")?.call_method1("dtype", (d,)).map_err(|_| invalid())?;
+    if !dt.getattr("isnative")?.extract::<bool>()? {
+        return Err(PyValueError::new_err(format!("dtype {} is not in native byte order", dt.str()?)));
+    }
+    Ok(Some(DtypeArg::Numpy(dt.getattr("name")?.extract()?)))
+}
+
+/// Pixel type of `series`, needed only to resolve a NumPy dtype.
+fn series_type(reader: &dyn ImageReader, series: usize, dtype: Option<&DtypeArg>) -> PyResult<Option<PixelType>> {
+    match dtype {
+        Some(DtypeArg::Numpy(_)) => Ok(Some(reader.series_meta(series).map_err(to_py_err)?.pixel_type)),
+        _ => Ok(None),
+    }
+}
+
+fn dtype_error(name: &str, native: PixelType) -> PyErr {
+    PyValueError::new_err(format!(
+        "dtype {name} is not possible for this image: use its stored dtype {} or float32, or a conversion: {CONVERSIONS}",
+        meta::dtype_name(native)
+    ))
+}
+
+/// Output options. `native` is the stored pixel type the NumPy dtype is
+/// compared with; `None` accepts any (checked by the caller after reading).
 fn output_spec(
     layout: &str,
     color_order: &str,
-    dtype: Option<&str>,
+    dtype: Option<&DtypeArg>,
+    native: Option<PixelType>,
     value_range: Option<(f32, f32)>,
     scale: Option<(f32, f32)>,
     keep_alpha: bool,
@@ -443,17 +517,11 @@ fn output_spec(
         (None, Some((min, max)), None) => OutputType::F32Range { min, max },
         (None, None, Some((scale, offset))) => OutputType::F32Scaled { scale, offset },
         (None, None, None) => OutputType::Native,
-        (Some(name), None, None) => match name.to_ascii_lowercase().as_str() {
-            "native" => OutputType::Native,
-            "float32" | "f32" => OutputType::F32,
-            "normalized" => OutputType::F32Normalized,
-            "significant_bits" => OutputType::F32SignificantBits,
-            "normalized_shifted" => OutputType::F32NormalizedShifted,
-            other => {
-                return Err(PyValueError::new_err(format!(
-                    "dtype must be 'native', 'float32', 'normalized', 'significant_bits' or 'normalized_shifted', not {other:?}"
-                )));
-            }
+        (Some(DtypeArg::Output(o)), None, None) => *o,
+        (Some(DtypeArg::Numpy(name)), None, None) => match native {
+            _ if name == "float32" => OutputType::F32,
+            Some(t) if meta::dtype_name(t) != name => return Err(dtype_error(name, t)),
+            _ => OutputType::Native,
         },
     };
     Ok(OutputSpec { layout, color_order, dtype, keep_alpha })

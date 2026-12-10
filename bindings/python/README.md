@@ -64,7 +64,7 @@ use `.squeeze()` for a 2-D array.
 | `samples` | sample (0 red, 1 green, 2 blue) or list of samples of one colour channel (channel 0 unless `channels` names one) |
 | `layout` | `"hwc"` (OpenCV, scikit-image) or `"chw"` (PyTorch) |
 | `color_order` | `"rgb"` or `"bgr"` (OpenCV) |
-| `dtype` | `"native"` (stored type, lossless), `"float32"`, `"normalized"` (value / type maximum), `"significant_bits"` (12-bit data in uint16 → 0..1), `"normalized_shifted"` (like ImageJ) |
+| `dtype` | a NumPy dtype: `np.float32` (also `"float32"`, `"f4"`) or the image's stored dtype (lossless, same as `"native"`); or a conversion: `"native"` (default), `"normalized"` (float32, value / type maximum), `"significant_bits"` (12-bit data in uint16 → 0..1), `"normalized_shifted"` (like ImageJ). Other dtypes raise `ValueError` |
 | `value_range=(min, max)` | float32, linear rescale to 0..1, clamped |
 | `scale=(scale, offset)` | float32, `value * scale + offset` |
 | `out` | C-contiguous array to fill instead of allocating one; `output_shape()` gives its shape and dtype |

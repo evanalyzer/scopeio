@@ -55,7 +55,9 @@ MAX_DEFAULT_BYTES: int
 _Path = str | os.PathLike[str]
 _Layout = Literal["hwc", "chw"]
 _ColorOrder = Literal["rgb", "bgr"]
-_DType = Literal["native", "float32", "normalized", "significant_bits", "normalized_shifted"]
+# A conversion name ("native", "normalized", "significant_bits",
+# "normalized_shifted") or a NumPy dtype: float32 or the stored dtype.
+_DType = str | npt.DTypeLike
 _DTypeName = Literal["uint8", "int8", "uint16", "int16", "uint32", "int32", "float32", "float64"]
 
 def open(path: _Path, *, max_open_files: int = 64) -> Reader:

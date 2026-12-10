@@ -175,6 +175,51 @@ def test_dtype_conversions():
             r.read_region(layout="whc")
 
 
+def test_numpy_dtypes():
+    with scopeio.open(DATA / "tiff" / "same_rgb16_le_chunky.tif") as r:
+        native = r.read_region()
+        assert native.dtype == np.uint16
+        f32 = native.astype(np.float32)
+        for dt in (np.float32, np.dtype("float32"), "f4", "float32"):
+            got = r.read_region(dtype=dt)
+            assert got.dtype == np.float32
+            np.testing.assert_array_equal(got, f32)
+        for dt in (np.uint16, np.dtype("uint16"), "u2", "uint16"):
+            got = r.read_region(dtype=dt)
+            assert got.dtype == np.uint16
+            np.testing.assert_array_equal(got, native)
+        assert r.output_shape(dtype=np.float32)[1] == "float32"
+        assert r.read_tile(0, 0, dtype=np.float32).dtype == np.float32
+        for dt in (np.uint8, np.float64, "complex64"):
+            with pytest.raises(ValueError, match=r"uint16 or float32.*normalized"):
+                r.read_region(dtype=dt)
+        with pytest.raises(ValueError, match="byte order"):
+            r.read_region(dtype=">u2")
+        for bad in ("bogus", 3.5):
+            with pytest.raises(ValueError):
+                r.read_region(dtype=bad)
+
+
+def test_conversion_strings():
+    with scopeio.open(DATA / "tiff" / "same_rgb16_le_chunky.tif") as r:
+        native = r.read_region().astype(np.float64)
+        assert r.read_region(dtype="native").dtype == np.uint16
+        assert r.read_region(dtype="NATIVE").dtype == np.uint16
+        np.testing.assert_allclose(r.read_region(dtype="normalized"), native / 65535, rtol=1e-6)
+        for name in ("significant_bits", "normalized_shifted"):
+            got = r.read_region(dtype=name)
+            assert got.dtype == np.float32 and got.shape == native.shape
+
+
+def test_associated_dtypes():
+    with scopeio.open(DATA / "svs" / "synthetic.svs") as r:
+        label = r.read_associated("label")
+        assert r.read_associated("label", dtype=label.dtype).dtype == label.dtype
+        assert r.read_associated("label", dtype=np.float32).dtype == np.float32
+        with pytest.raises(ValueError, match="float32"):
+            r.read_associated("label", dtype=np.int16)
+
+
 def test_out_buffer():
     with scopeio.open(DATA / "tiff" / "same_rgb16_le_chunky.tif") as r:
         shape, dtype = r.output_shape(0, 0, 8, 6)

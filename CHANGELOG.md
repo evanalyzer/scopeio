@@ -13,7 +13,8 @@ log.
   `read_tile` and `read_associated` returning NumPy arrays (all layouts,
   colour orders, channel/sample selections and dtype conversions of the
   Rust API; optional `out=` buffer; every channel unless `channels` is
-  given, like `ChannelSelect::All`), the `ImageReaderExt` shortcuts
+  given, like `ChannelSelect::All`; `dtype=` takes a conversion name or a
+  NumPy dtype, float32 or the stored one), the `ImageReaderExt` shortcuts
   `read_plane`, `thumbnail` and `level_for_resolution`,
   `LevelMeta.from_level0` / `to_level0`, read-only metadata classes with
   `to_dict()`, and a `ScopeioError` exception hierarchy (with
