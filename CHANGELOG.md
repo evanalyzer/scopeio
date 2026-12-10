@@ -40,6 +40,13 @@ log.
   samples), and on `RegionRequest` / `TileRequest` how `Plane { c, z, t }`
   maps to `z`, `t` and `channels`. The API already followed the scheme;
   no type changed.
+- `PixelBuf::as_u8()`, `as_i8()`, `as_u16()`, `as_i16()`, `as_u32()`,
+  `as_i32()`, `as_f32()`, `as_f64()`: borrow the samples as the expected
+  type (`None` for another type).
+- Optional `ndarray` feature (off by default): `ImageBuf::into_ndarray::<T>()`
+  returns an `ndarray::Array3<T>` of shape `[H, W, C]` or `[C, H, W]`
+  (following `layout`) without copying; `scopeio::ndarray` re-exports the
+  crate. New optional dependency `ndarray` 0.17 (MIT OR Apache-2.0).
 - Mass spectrometry imaging settings: `SeriesMeta::mass_spectrometry` with
   the new `MassSpectrometryMeta` (technique, ion polarity, primary ion,
   primary energy, probe current, analyser), `MassSpectrometryTechnique`

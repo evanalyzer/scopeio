@@ -69,3 +69,6 @@ pub use formats::{open, open_with, probe, supported_formats};
 pub use pixel::Pixel;
 pub use reader::ImageReader;
 pub use types::*;
+
+#[cfg(feature = "ndarray")]
+pub use ndarray;

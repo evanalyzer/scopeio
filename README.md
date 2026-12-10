@@ -89,6 +89,42 @@ file dialog can be filtered without a list of its own:
 let ok = scopeio::supported_formats().iter().any(|f| f.matches_name("cells.ome.tif"));
 ```
 
+### Typed access and ndarray
+
+`ImageBuf::data` is a `PixelBuf` enum with one variant per sample type.
+Borrow the expected type with `as_u8()`, `as_u16()`, `as_f32()`, ... (each
+`None` for another type), take ownership with `into_vec::<T>()`, or match
+on the variant in generic code:
+
+```rust
+use scopeio::{PixelBuf, RegionRequest};
+
+let img = reader.read_region(&RegionRequest::region(0, 0, 512, 512))?;
+if let Some(samples) = img.data.as_u16() {
+    println!("max {:?}", samples.iter().max());
+}
+let max = match &img.data {
+    PixelBuf::U8(v) => v.iter().map(|&x| x as f64).fold(0.0, f64::max),
+    PixelBuf::U16(v) => v.iter().map(|&x| x as f64).fold(0.0, f64::max),
+    PixelBuf::F32(v) => v.iter().map(|&x| x as f64).fold(0.0, f64::max),
+    _ => unimplemented!("other sample types"),
+};
+```
+
+With the optional `ndarray` feature (off by default),
+`ImageBuf::into_ndarray::<T>()` returns an `ndarray::Array3<T>` of shape
+`[H, W, C]` (Hwc) or `[C, H, W]` (Chw) that takes over the buffer without
+copying; `scopeio::ndarray` re-exports the matching ndarray version:
+
+```toml
+scopeio = { version = "0.1", features = ["ndarray"] }
+```
+
+```rust
+let req = RegionRequest::region(0, 0, 512, 512).chw().f32_normalized();
+let array = reader.read_region(&req)?.into_ndarray::<f32>()?; // [C, 512, 512]
+```
+
 ### Examples
 
 - `cargo run --release --example scopeio_info -- --meta <file>`: series
