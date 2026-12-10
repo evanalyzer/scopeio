@@ -487,6 +487,22 @@ impl TiffImage {
         if sink.pixel_bytes() != out_samples * self.pixel_type.bytes() {
             return Err(Error::Corrupt("TIFF image layout differs from its series".into()));
         }
+        // A JPEG frame is at most 65535 pixels a side (16-bit SOF fields), so a
+        // wider or taller JPEG chunk is corrupt; refuse it before allocating
+        // whole chunk rows (gigabytes for a strip of a forged width).
+        if self.compression == compression::JPEG && (self.chunk_w > u16::MAX as u32 || self.chunk_h > u16::MAX as u32) {
+            return Err(Error::Corrupt(format!("JPEG-compressed TIFF chunk of {}x{} pixels", self.chunk_w, self.chunk_h)));
+        }
+        // Uncompressed chunks that are not read straight into the destination
+        // are decoded in whole chunk rows; one larger than the file is
+        // corrupt (a forged width), refused before its buffers are allocated.
+        if self.compression == compression::NONE && !self.direct(samples) {
+            let row_values = self.chunk_w as usize * if self.separate { 1 } else { self.spp as usize };
+            let stored = self.stored_len(self.chunk_h, row_values) as u64;
+            if stored > tiff.len {
+                return Err(Error::Corrupt(format!("uncompressed TIFF chunk of {stored} bytes in a file of {}", tiff.len)));
+            }
+        }
         let t = self.tables(tiff)?;
         let (x0, y0) = (region.x as u32, region.y as u32);
         let (x1, y1) = (x0 + region.width as u32, y0 + region.height as u32);
@@ -710,7 +726,7 @@ impl TiffImage {
     /// Stored size of `rows` rows of `row_values` samples.
     fn stored_len(&self, rows: u32, row_values: usize) -> usize {
         if let Some(y) = self.ycbcr {
-            let units = (self.chunk_w.div_ceil(y.h) * rows.div_ceil(y.v)) as usize;
+            let units = self.chunk_w.div_ceil(y.h) as usize * rows.div_ceil(y.v) as usize;
             return units * (y.h * y.v + 2) as usize;
         }
         rows as usize * (row_values * self.bits as usize).div_ceil(8)
@@ -720,16 +736,16 @@ impl TiffImage {
     fn decode_jpeg(&self, file: &Source, offset: u64, count: u64, rows: Range<u32>, row_values: usize, out: &mut [u8]) -> Result<()> {
         #[cfg(feature = "jpeg")]
         {
-            use codecs::jpeg::{Color, decode};
+            use codecs::jpeg::{Color, decode_scratch};
             let color = if self.photometric == photometric::YCBCR { Color::YcbcrToRgb } else { Color::AsStored };
-            // The stream may be larger than the chunk (padded strips).
+            // The stream may be larger than the chunk (padded strips), or
+            // far smaller in a corrupt file: the buffer follows the stream.
             let comps = if self.separate { 1 } else { self.spp as usize };
             let max_h = self.chunk_h.next_multiple_of(16) as usize;
             let max_w = self.chunk_w.next_multiple_of(16) as usize;
             scratch::with(count as usize, |src| {
                 read_exact_at(file, src, offset)?;
-                scratch::with(max_w * max_h * comps, |buf| {
-                    let info = decode(src, self.jpeg_tables.as_deref(), color, buf)?;
+                decode_scratch(src, self.jpeg_tables.as_deref(), color, max_w * max_h * comps, |buf, info| {
                     if info.components != comps {
                         return Err(Error::Corrupt(format!("JPEG has {} components, TIFF {comps}", info.components)));
                     }
