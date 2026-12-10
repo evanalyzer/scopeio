@@ -29,7 +29,7 @@ fn sample(name: &str) -> std::path::PathBuf {
 #[test]
 fn synthetic_measurement_matches_truth() {
     for t in read_tsv(&sample("truth.tsv")) {
-        let r = scopeio::open(&sample(&t["file"])).unwrap();
+        let r = scopeio::open(sample(&t["file"])).unwrap();
         assert_eq!(r.format().id, FormatId::Cv7000, "{}", t["file"]);
         let s: usize = t["series"].parse().unwrap();
         assert_eq!(crc(&decode_level(r.as_ref(), s, 0).unwrap().pixels), t["crc32"], "{} series {s}", t["file"]);
@@ -40,11 +40,11 @@ fn synthetic_measurement_matches_truth() {
 fn synthetic_metadata() {
     // D01 has no image file: four series, the last one (an AF error) blank.
     for entry in ["plate/synth.wpi", "plate/MeasurementData.mlf", "plate/MeasurementDetail.mrf"] {
-        let r = scopeio::open(&sample(entry)).unwrap();
+        let r = scopeio::open(sample(entry)).unwrap();
         assert_eq!(r.format().id, FormatId::Cv7000, "{entry}");
         assert_eq!(r.series_count(), 4, "{entry}");
     }
-    let r = scopeio::open(&sample("plate/synth.wpi")).unwrap();
+    let r = scopeio::open(sample("plate/synth.wpi")).unwrap();
     let m = r.series_meta(0).unwrap();
     assert_eq!((m.name.as_deref(), m.size_c, m.size_z, m.size_t, m.pixel_type), (Some("well B03 field 1"), 3, 3, 2, PixelType::U16));
     assert_eq!((m.physical_size.x_nm, m.physical_size.z_nm), (Some(650.0), Some(2000.0)));
@@ -85,7 +85,7 @@ fn corrupt_files_do_not_panic() {
                 d[at] ^= 0xA5;
             }
             std::fs::write(dir.join(name), &d).unwrap();
-            if let Ok(r) = scopeio::open(&dir.join("synth.wpi")) {
+            if let Ok(r) = scopeio::open(dir.join("synth.wpi")) {
                 for s in 0..r.series_count() {
                     let _ = decode_level(r.as_ref(), s, 0);
                 }

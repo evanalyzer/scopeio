@@ -23,7 +23,7 @@ use scopeio::{
 use common::root;
 
 fn open(rel: &str) -> Arc<dyn ImageReader> {
-    scopeio::open(&root().join(rel)).unwrap_or_else(|e| panic!("{rel}: {e}"))
+    scopeio::open(root().join(rel)).unwrap_or_else(|e| panic!("{rel}: {e}"))
 }
 
 fn full(reader: &dyn ImageReader, series: usize) -> Region {
@@ -270,9 +270,9 @@ fn format_info_and_probe() {
     let r = open("tests/data/ome-tiff/pyramid_u16.ome.tif");
     assert_eq!(r.format().id, scopeio::FormatId::OmeTiff);
     assert_eq!(r.format().crate_version, env!("CARGO_PKG_VERSION"));
-    assert_eq!(scopeio::probe(&root().join("tests/data/bmp/rle8.bmp")).unwrap(), Some(scopeio::FormatId::Bmp));
-    assert_eq!(scopeio::probe(&root().join("tests/data/tiff/u8_le.tif")).unwrap(), Some(scopeio::FormatId::Tiff));
-    assert_eq!(scopeio::probe(&root().join("tests/data/tiff/truth.tsv")).unwrap(), None);
+    assert_eq!(scopeio::probe(root().join("tests/data/bmp/rle8.bmp")).unwrap(), Some(scopeio::FormatId::Bmp));
+    assert_eq!(scopeio::probe(root().join("tests/data/tiff/u8_le.tif")).unwrap(), Some(scopeio::FormatId::Tiff));
+    assert_eq!(scopeio::probe(root().join("tests/data/tiff/truth.tsv")).unwrap(), None);
     assert!(scopeio::supported_formats().len() >= 3);
     let original = r.original_metadata(0).unwrap();
     assert!(original.documents.iter().any(|(name, xml)| name == "OME-XML" && xml.contains("<OME")));

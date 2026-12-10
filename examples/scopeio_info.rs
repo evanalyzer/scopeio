@@ -57,7 +57,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         })
         .transpose()?;
     let path = args.first().ok_or("usage: scopeio_info [--no-checksum] [--meta] [--dump <file>] <file>")?;
-    let reader = scopeio::open(path.as_ref())?;
+    let reader = scopeio::open(path)?;
     for series in 0..reader.series_count() {
         if only_series.is_some_and(|s| s != series) {
             continue;

@@ -24,7 +24,7 @@ use scopeio::AssociatedKind;
 #[test]
 fn synthetic_file_matches_spec_truth() {
     let dir = root().join("tests/data/svs");
-    let r = scopeio::open(&dir.join("synthetic.svs")).unwrap();
+    let r = scopeio::open(dir.join("synthetic.svs")).unwrap();
     assert_eq!(r.format().id, scopeio::FormatId::Svs);
     let m = r.series_meta(0).unwrap();
     assert_eq!((m.levels.len(), m.levels[1].size_x, m.levels[1].downsample), (2, 20, 2.0));

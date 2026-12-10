@@ -39,7 +39,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let r: Vec<u64> = region.split(',').map(|v| v.parse()).collect::<Result<_, _>>()?;
     let [x, y, w, h] = r[..] else { return Err("region is x,y,w,h".into()) };
     let z: u32 = rest.first().map(|v| v.parse()).transpose()?.unwrap_or(0);
-    let reader = scopeio::open(path.as_ref())?;
+    let reader = scopeio::open(path)?;
     let mut req = RegionRequest::new(0, 0, Region::new(x, y, w, h));
     (req.z, req.channels) = (z, ChannelSelect::Channel(0));
     let plane = (w * h) as usize;

@@ -17,7 +17,7 @@ Java, no C libraries, no unsafe code outside the I/O layer.
 ```rust
 use scopeio::RegionRequest;
 
-let reader = scopeio::open("image.ome.tif".as_ref())?;
+let reader = scopeio::open("image.ome.tif")?;
 let meta = reader.series_meta(0)?;
 println!("{} x {} px, {} channels", meta.levels[0].size_x, meta.levels[0].size_y, meta.size_c);
 

@@ -28,7 +28,7 @@ fn sample(name: &str) -> std::path::PathBuf {
 #[test]
 fn synthetic_dataset_matches_spec_truth() {
     for t in read_tsv(&sample("truth.tsv")) {
-        let r = scopeio::open(&sample(&t["file"])).unwrap();
+        let r = scopeio::open(sample(&t["file"])).unwrap();
         let s = &decode(r.as_ref()).unwrap()[t["series"].parse::<usize>().unwrap()];
         assert_eq!(s.channels.to_string(), t["channels"]);
         assert_eq!(crc(&s.pixels), t["crc32"], "{}", t["file"]);
@@ -37,7 +37,7 @@ fn synthetic_dataset_matches_spec_truth() {
 
 #[test]
 fn synthetic_metadata_levels_and_thumbnail() {
-    let r = scopeio::open(&sample("synthetic.vsi")).unwrap();
+    let r = scopeio::open(sample("synthetic.vsi")).unwrap();
     assert_eq!(r.format().id, scopeio::FormatId::Vsi);
     let m = r.series_meta(0).unwrap();
     assert_eq!(m.name.as_deref(), Some("Synthetic 2C"));

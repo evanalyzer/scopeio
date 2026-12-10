@@ -33,7 +33,7 @@ fn sample(name: &str) -> std::path::PathBuf {
 #[test]
 fn synthetic_files_match_truth() {
     for t in read_tsv(&sample("truth.tsv")) {
-        let r = scopeio::open(&sample(&t["file"])).unwrap();
+        let r = scopeio::open(sample(&t["file"])).unwrap();
         assert_eq!(r.format().id, FormatId::PantaRhei, "{}", t["file"]);
         assert_eq!(crc(&decode_level(r.as_ref(), 0, 0).unwrap().pixels), t["crc32"], "{}", t["file"]);
     }
@@ -41,7 +41,7 @@ fn synthetic_files_match_truth() {
 
 #[test]
 fn synthetic_metadata() {
-    let r = scopeio::open(&sample("plain.prz")).unwrap();
+    let r = scopeio::open(sample("plain.prz")).unwrap();
     let m = r.series_meta(0).unwrap().clone();
     assert_eq!((m.size_c, m.size_z, m.size_t, m.levels[0].size_x, m.levels[0].size_y, m.pixel_type), (1, 1, 1, 7, 5, PixelType::U16));
     let (x, y) = (m.physical_size.x_nm.unwrap(), m.physical_size.y_nm.unwrap());
@@ -65,7 +65,7 @@ fn synthetic_metadata() {
     assert_eq!(m.time_increment_s, None);
 
     // A stack: per-frame time, exposure and stage position.
-    let r = scopeio::open(&sample("deflated.prz")).unwrap();
+    let r = scopeio::open(sample("deflated.prz")).unwrap();
     let m = r.series_meta(0).unwrap().clone();
     assert_eq!((m.size_t, m.pixel_type), (3, PixelType::F32));
     assert_eq!(m.time_increment_s, Some(1.0));
@@ -76,15 +76,15 @@ fn synthetic_metadata() {
     }
     assert!(r.plane_meta(0, Plane::new(0, 0, 3)).is_err());
 
-    let m = scopeio::open(&sample("fortran.prz")).unwrap().series_meta(0).unwrap().clone();
+    let m = scopeio::open(sample("fortran.prz")).unwrap().series_meta(0).unwrap().clone();
     assert_eq!((m.pixel_type, m.physical_size.x_nm.is_some()), (PixelType::I16, true));
-    let r = scopeio::open(&sample("zip64.prz")).unwrap();
+    let r = scopeio::open(sample("zip64.prz")).unwrap();
     let m = r.series_meta(0).unwrap().clone();
     assert_eq!((m.pixel_type, m.physical_size.x_nm, m.acquisition_date, m.dataset), (PixelType::U8, None, None, None));
     assert_eq!(r.plane_meta(0, Plane::new(0, 0, 0)).unwrap(), PlaneMeta::default());
 
     // Detector and acquisition session.
-    let m = scopeio::open(&sample("tem.prz")).unwrap().series_meta(0).unwrap().clone();
+    let m = scopeio::open(sample("tem.prz")).unwrap().series_meta(0).unwrap().clone();
     assert_eq!(m.channels[0].detector.as_ref().and_then(|d| d.model.as_deref()), Some("SyntheticCam"));
     assert_eq!((m.name.as_deref(), m.dataset.as_deref()), (Some("tem"), Some("synthetic_session.3")));
 
@@ -97,7 +97,7 @@ fn synthetic_metadata() {
     assert!((em.convergence_semi_angle_mrad.unwrap() - 12.5).abs() < 1e-9);
     assert_eq!((em.electrons_per_count, em.camera_length_mm, em.defocus_nm), (Some(0.025), None, None));
     // No gun, condenser or projector keys: no section.
-    assert_eq!(scopeio::open(&sample("plain.prz")).unwrap().series_meta(0).unwrap().electron_microscopy, None);
+    assert_eq!(scopeio::open(sample("plain.prz")).unwrap().series_meta(0).unwrap().electron_microscopy, None);
 }
 
 #[test]

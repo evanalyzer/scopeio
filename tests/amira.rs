@@ -27,13 +27,13 @@ fn sample(name: &str) -> std::path::PathBuf {
 }
 
 fn meta(name: &str) -> scopeio::SeriesMeta {
-    scopeio::open(&sample(name)).unwrap().series_meta(0).unwrap().clone()
+    scopeio::open(sample(name)).unwrap().series_meta(0).unwrap().clone()
 }
 
 #[test]
 fn synthetic_files_match_truth() {
     for t in read_tsv(&sample("truth.tsv")) {
-        let r = scopeio::open(&sample(&t["file"])).unwrap();
+        let r = scopeio::open(sample(&t["file"])).unwrap();
         assert_eq!(r.format().id, FormatId::AmiraMesh, "{}", t["file"]);
         assert_eq!(crc(&decode_level(r.as_ref(), 0, 0).unwrap().pixels), t["crc32"], "{}", t["file"]);
     }
@@ -63,7 +63,7 @@ fn synthetic_metadata() {
 
 #[test]
 fn units_and_parameters_in_original_metadata() {
-    let r = scopeio::open(&sample("be_short.am")).unwrap();
+    let r = scopeio::open(sample("be_short.am")).unwrap();
     let pairs = r.original_metadata(0).unwrap().pairs;
     let get = |k: &str| pairs.iter().find(|(key, _)| key == k).map(|(_, v)| v.as_str());
     assert_eq!(get("Parameters.Units.Coordinates"), Some("nm"));

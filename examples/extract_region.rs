@@ -38,7 +38,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         return Err("usage: extract_region <file> <x> <y> <width> <height> [--series N] [--level L] [--c C] [--z Z] [--t T] [--out FILE]".into());
     };
 
-    let reader = scopeio::open(path.as_ref())?;
+    let reader = scopeio::open(path)?;
     let meta = reader.series_meta(series)?;
     let lv = meta.levels.get(level).ok_or("no such level")?;
     let (x, y) = (x.parse::<u64>()?.min(lv.size_x - 1), y.parse::<u64>()?.min(lv.size_y - 1));

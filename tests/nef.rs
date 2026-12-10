@@ -28,7 +28,7 @@ fn sample(name: &str) -> std::path::PathBuf {
 #[test]
 fn synthetic_raw_matches_truth() {
     for t in read_tsv(&sample("truth.tsv")) {
-        let r = scopeio::open(&sample(&t["file"])).unwrap();
+        let r = scopeio::open(sample(&t["file"])).unwrap();
         assert_eq!(r.format().id, scopeio::FormatId::Nef);
         let m = r.series_meta(0).unwrap();
         assert_eq!((m.levels[0].size_x, m.levels[0].size_y, m.size_c, m.pixel_type), (10, 6, 1, scopeio::PixelType::U16));

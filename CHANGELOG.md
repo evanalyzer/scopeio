@@ -13,6 +13,10 @@ log.
   read every channel of the series. For single-channel files nothing
   changes; for multichannel files set `channels = ChannelSelect::Channel(0)`
   to keep the old output.
+- `open`, `open_with` and `probe` take `impl AsRef<Path>`, so
+  `scopeio::open("image.ome.tif")` works. Calls that passed `&Path`,
+  `&PathBuf` or `PathBuf` compile unchanged; `open(s.as_ref())` no longer
+  infers its target type: drop the `.as_ref()`.
 
 ### Added
 

@@ -29,7 +29,7 @@ fn sample(name: &str) -> std::path::PathBuf {
 #[test]
 fn synthetic_samples_match_spec_truth() {
     for t in read_tsv(&sample("truth.tsv")) {
-        let r = scopeio::open(&sample(&t["file"])).unwrap();
+        let r = scopeio::open(sample(&t["file"])).unwrap();
         let got = decode_level(r.as_ref(), 0, 0).unwrap().pixels;
         assert_eq!(crc(&got), t["crc32"], "{}", t["file"]);
     }
@@ -37,8 +37,8 @@ fn synthetic_samples_match_spec_truth() {
 
 #[test]
 fn synthetic_metadata() {
-    let oib = scopeio::open(&sample("synthetic.oib")).unwrap();
-    let oif = scopeio::open(&sample("synthetic.oif")).unwrap();
+    let oib = scopeio::open(sample("synthetic.oib")).unwrap();
+    let oif = scopeio::open(sample("synthetic.oif")).unwrap();
     assert_eq!((oib.format().id, oif.format().id), (FormatId::Oib, FormatId::Oif));
     let m = oib.series_meta(0).unwrap();
     assert_eq!((m.size_c, m.size_z, m.size_t, m.pixel_type, m.significant_bits), (2, 3, 2, PixelType::U16, Some(12)));
@@ -65,7 +65,7 @@ fn missing_plane_reads_as_zeros() {
             std::fs::copy(e.path(), files.join(e.file_name())).unwrap();
         }
     }
-    let r = scopeio::open(&dir.join("synthetic.oif")).unwrap();
+    let r = scopeio::open(dir.join("synthetic.oif")).unwrap();
     let full = common::read(r.as_ref(), 0, 0, scopeio::Plane::new(1, 2, 1), scopeio::Region::new(0, 0, 20, 13)).unwrap();
     assert!(full.iter().all(|&b| b == 0));
     let other = common::read(r.as_ref(), 0, 0, scopeio::Plane::new(0, 2, 1), scopeio::Region::new(0, 0, 20, 13)).unwrap();

@@ -28,7 +28,7 @@ fn synthetic() -> std::path::PathBuf {
 
 #[test]
 fn synthetic_file_matches_truth() {
-    let r = scopeio::open(&synthetic()).unwrap();
+    let r = scopeio::open(synthetic()).unwrap();
     assert_eq!(r.format().id, FormatId::PhilipsTiff);
     let m = r.series_meta(0).unwrap();
     // Padded TIFF sizes 32 x 32 and 16 x 16 become 32 x 24 and 16 x 12.
@@ -59,7 +59,7 @@ fn synthetic_file_matches_truth() {
 #[test]
 fn regions_equal_crops_of_the_level() {
     // Crops across tile borders, the missing tile and the padded edge.
-    let r = scopeio::open(&synthetic()).unwrap();
+    let r = scopeio::open(synthetic()).unwrap();
     for (level, w, h) in [(0usize, 64u64, 48u64), (1, 32, 24)] {
         let full = common::read(r.as_ref(), 0, level, Plane::default(), Region::new(0, 0, w, h)).unwrap();
         for (x, y, cw, ch) in [(0, 0, 5, 3), (10, 12, 20, 9), (w - 7, h - 5, 7, 5), (15, 15, 2, 2)] {

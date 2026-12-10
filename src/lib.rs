@@ -26,7 +26,7 @@
 //! ```no_run
 //! use scopeio::RegionRequest;
 //!
-//! let reader = scopeio::open("image.ome.tif".as_ref())?;
+//! let reader = scopeio::open("image.ome.tif")?;
 //! let req = RegionRequest::region(0, 0, 512, 512).channels([0, 1, 2]).chw();
 //! let img = reader.read_region(&req)?; // [3, 512, 512]
 //! let data: Vec<u16> = img.into_vec()?;

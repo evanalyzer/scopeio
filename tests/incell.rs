@@ -29,7 +29,7 @@ fn sample(name: &str) -> std::path::PathBuf {
 #[test]
 fn synthetic_acquisitions_match_truth() {
     for t in read_tsv(&sample("truth.tsv")) {
-        let r = scopeio::open(&sample(&t["file"])).unwrap();
+        let r = scopeio::open(sample(&t["file"])).unwrap();
         assert_eq!(r.format().id, FormatId::InCell, "{}", t["file"]);
         let s: usize = t["series"].parse().unwrap();
         assert_eq!(crc(&decode_level(r.as_ref(), s, 0).unwrap().pixels), t["crc32"], "{} series {s}", t["file"]);
@@ -38,7 +38,7 @@ fn synthetic_acquisitions_match_truth() {
 
 #[test]
 fn synthetic_metadata() {
-    let r = scopeio::open(&sample("listed/plate.xdce")).unwrap();
+    let r = scopeio::open(sample("listed/plate.xdce")).unwrap();
     assert_eq!(r.series_count(), 4);
     let m = r.series_meta(3).unwrap();
     assert_eq!((m.size_c, m.size_z, m.size_t, m.name.as_deref()), (2, 2, 1, Some("well C04 field 2")));
@@ -52,7 +52,7 @@ fn synthetic_metadata() {
     assert_eq!((plate.wells[2].row, plate.wells[2].col, plate.wells[2].field), (2, 3, 0));
     let p = r.plane_meta(0, Plane::new(1, 1, 0)).unwrap();
     assert_eq!((p.delta_t_s, p.position.and_then(|p| p.z_nm)), (Some(11.0), Some(101_500.0)));
-    let r = scopeio::open(&sample("named/plate.xdce")).unwrap();
+    let r = scopeio::open(sample("named/plate.xdce")).unwrap();
     assert_eq!((r.series_count(), r.series_meta(0).unwrap().size_c), (1, 2));
 }
 
@@ -113,7 +113,7 @@ fn metaxpress_xdce_planes_match_their_files() {
         for (row, col, field, wave, z, t, file) in &images {
             let s = series.binary_search(&(*row, *col, *field)).unwrap();
             let ours = common::read(r.as_ref(), s, 0, Plane::new(*wave, *z, *t), full).unwrap();
-            let tiff = scopeio::open(&path.parent().unwrap().join(file)).unwrap();
+            let tiff = scopeio::open(path.parent().unwrap().join(file)).unwrap();
             let want = common::read(tiff.as_ref(), 0, 0, Plane::new(0, 0, 0), full).unwrap();
             assert!(ours == want, "{name}: {file} as series {s} c {wave} z {z} t {t}");
         }
