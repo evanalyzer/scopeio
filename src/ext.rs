@@ -157,7 +157,12 @@ fn thumbnail<R: ImageReader + ?Sized>(reader: &R, series: usize, max_side: u64, 
     let l = meta.level(level)?;
     let req = RegionRequest::region(0, 0, l.size_x, l.size_y).series(series).level(level);
     let shape = reader.output_shape(&req)?;
-    // A stored thumbnail that cannot be decoded falls back to the pyramid.
+    // The stored thumbnail's size, channels and pixel type are only known
+    // once it is decoded: backends report associated images by kind
+    // alone, and adding a size query to every backend is out of scope
+    // here. So the checks that need no decoding (one series, a stored
+    // thumbnail exists) come first, and the rest follow the decode. A
+    // stored thumbnail that cannot be decoded falls back to the pyramid.
     if reader.series_count() == 1
         && reader.associated_images().contains(&AssociatedKind::Thumbnail)
         && let Ok(stored) = reader.read_associated(&AssociatedKind::Thumbnail, &req.output)
