@@ -17,6 +17,9 @@ log.
   `scopeio::open("image.ome.tif")` works. Calls that passed `&Path`,
   `&PathBuf` or `PathBuf` compile unchanged; `open(s.as_ref())` no longer
   infers its target type: drop the `.as_ref()`.
+- `OpenOptions::mmap` is removed. Memory mapping was never implemented and
+  setting it only made `open_with` fail with `UnsupportedVariant`; delete
+  the assignment. It will return as an option once it works.
 
 ### Added
 

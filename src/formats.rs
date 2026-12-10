@@ -508,17 +508,13 @@ pub fn open(path: impl AsRef<Path>) -> Result<Arc<dyn ImageReader>> {
 ///
 /// # Errors
 ///
-/// Same as [`open`]; [`Error::UnsupportedVariant`] if an option is not
-/// implemented.
+/// Same as [`open`].
 pub fn open_with(path: impl AsRef<Path>, opts: &OpenOptions) -> Result<Arc<dyn ImageReader>> {
     open_path(path.as_ref(), opts)
 }
 
 /// Non-generic body of [`open_with`], compiled once for all path types.
 fn open_path(path: &Path, opts: &OpenOptions) -> Result<Arc<dyn ImageReader>> {
-    if opts.mmap {
-        return Err(Error::UnsupportedVariant("memory mapping is not implemented yet".into()));
-    }
     let _ = opts;
     match probe_path(path)? {
         #[cfg(feature = "bmp")]
