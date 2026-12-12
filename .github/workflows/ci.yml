@@ -7,8 +7,14 @@
 # tests/data; reference rows of files under tests/reference (downloaded
 # locally, not committed) are skipped.
 #
+# Python bindings (bindings/python): clippy and pytest on the oldest and
+# newest supported CPython and on free-threaded 3.14t for every change;
+# wheels for all platforms (abi3, plus 3.14t where tested) on main, tags
+# and manual runs.
+#
 # A pushed version tag (e.g. 0.0.0-alpha.7, equal to the version in
-# Cargo.toml) runs the same checks and then publishes the crate to crates.io.
+# Cargo.toml) runs the same checks and then publishes the wheels and sdist to
+# PyPI and, once that succeeded, the crate to crates.io.
 
 name: CI
 
@@ -34,7 +40,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt
-      - run: cargo fmt --check
+      - run: cargo fmt --all --check
 
   clippy:
     runs-on: ubuntu-latest
@@ -70,13 +76,15 @@ jobs:
       - run: cargo hack check --each-feature --lib
 
   deny:
-    # Licence allowlist (deny.toml, all features), advisories, sources.
+    # Licence allowlist (deny.toml, all features), advisories, sources, for
+    # the crate and the Python bindings.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
       - uses: EmbarkStudios/cargo-deny-action@v2
         with:
           command: check
+          arguments: --workspace
 
   fuzz:
     # One minute per target from the seed corpus; longer runs are local
@@ -134,23 +142,186 @@ jobs:
           tool: cargo-llvm-cov
       - run: cargo llvm-cov --release --all-features --summary-only
 
-  publish:
-    # Only for a version tag, and only after every check passed. The token
-    # is the repository secret CRATES_IO_API_KEY.
+  python:
+    # The bindings built from source (pip runs maturin) and tested against
+    # the committed samples, on the oldest and newest supported CPython and
+    # on free-threaded 3.14t. There PYTHON_GIL=0 keeps the GIL off, so the
+    # threaded tests really run in parallel; a test without PYTHON_GIL
+    # checks that importing scopeio does not turn the GIL back on.
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.10', '3.14', '3.14t']
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - run: cargo clippy -p scopeio-py --all-targets -- -D warnings
+      - run: python -m pip install . pytest
+      - run: python -m pytest bindings/python/tests
+        env:
+          PYTHON_GIL: ${{ endsWith(matrix.python, 't') && '0' || '' }}
+      - run: python -m pip install mypy
+      - run: python -m mypy.stubtest scopeio
+
+  wheels:
+    # One abi3 wheel per platform (CPython 3.10+), each installed and
+    # tested: on the runner itself, or for musllinux in a python:3.12-alpine
+    # container on the runner of the same architecture (numpy has
+    # musllinux wheels). macOS x86_64 builds and tests on an Intel runner
+    # (macos-15-intel); GitHub ends x86_64 macOS runners with the macOS 15
+    # image in fall 2027, then this wheel can only be cross-built from
+    # macos-latest without a test. Platforms with `ft` also get a wheel for
+    # free-threaded CPython 3.14t, which has no stable ABI before 3.15: it
+    # is built without the `abi3` feature and tested with PYTHON_GIL=0.
+    if: github.event_name != 'pull_request'
+    name: wheel ${{ matrix.platform.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        platform:
+          - { name: linux-x86_64, runner: ubuntu-latest, target: x86_64, manylinux: '2_28', test: true, ft: true }
+          - { name: linux-aarch64, runner: ubuntu-24.04-arm, target: aarch64, manylinux: '2_28', test: true, ft: true }
+          - { name: musllinux-x86_64, runner: ubuntu-latest, target: x86_64, manylinux: musllinux_1_2, test: true }
+          - { name: musllinux-aarch64, runner: ubuntu-24.04-arm, target: aarch64, manylinux: musllinux_1_2, test: true }
+          - { name: windows-x64, runner: windows-latest, target: x64, manylinux: auto, test: true, ft: true }
+          - { name: macos-arm64, runner: macos-latest, target: aarch64, manylinux: auto, test: true, ft: true }
+          - { name: macos-x86_64, runner: macos-15-intel, target: x86_64, manylinux: auto, test: true }
+    runs-on: ${{ matrix.platform.runner }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: PyO3/maturin-action@v1
+        with:
+          target: ${{ matrix.platform.target }}
+          manylinux: ${{ matrix.platform.manylinux }}
+          args: --release --out dist
+      - name: Test the wheel
+        if: matrix.platform.test && !startsWith(matrix.platform.manylinux, 'musllinux')
+        shell: bash
+        run: |
+          python -m pip install numpy pytest
+          python -m pip install --no-index --find-links dist scopeio
+          python -m pytest bindings/python/tests
+      - name: Test the wheel in Alpine
+        if: matrix.platform.test && startsWith(matrix.platform.manylinux, 'musllinux')
+        run: >-
+          docker run --rm -v "$PWD:/io" -w /io python:3.12-alpine sh -c
+          "pip install numpy pytest && pip install --no-index --find-links dist scopeio && python -m pytest -p no:cacheprovider bindings/python/tests"
+      - uses: actions/setup-python@v6
+        if: matrix.platform.ft
+        id: python-ft
+        with:
+          python-version: '3.14t'
+      - name: Build the free-threaded wheel
+        if: matrix.platform.ft
+        uses: PyO3/maturin-action@v1
+        with:
+          target: ${{ matrix.platform.target }}
+          manylinux: ${{ matrix.platform.manylinux }}
+          # The manylinux container has its own python3.14t; elsewhere the
+          # interpreter set up above.
+          args: >-
+            --release --out dist --no-default-features
+            -i ${{ runner.os == 'Linux' && 'python3.14t' || steps.python-ft.outputs.python-path }}
+      - name: Test the free-threaded wheel
+        if: matrix.platform.ft && matrix.platform.test
+        shell: bash
+        env:
+          PYTHON_GIL: '0'
+          PY: ${{ steps.python-ft.outputs.python-path }}
+        # pip picks the cp314t wheel: abi3 wheels do not apply to 3.14t.
+        run: |
+          "$PY" -m pip install numpy pytest
+          "$PY" -m pip install --no-index --find-links dist scopeio
+          "$PY" -c "import sys, sysconfig; assert sysconfig.get_config_var('Py_GIL_DISABLED'), sys.version"
+          "$PY" -m pytest bindings/python/tests
+      - uses: actions/upload-artifact@v5
+        with:
+          name: wheels-${{ matrix.platform.name }}
+          path: dist
+
+  sdist:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: PyO3/maturin-action@v1
+        with:
+          command: sdist
+          args: --out dist
+      # Users on platforms without a wheel build from this archive, so a
+      # file missing from it must fail here.
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Build, install and test from the sdist
+        run: |
+          python -m pip install dist/*.tar.gz pytest
+          python -m pytest bindings/python/tests
+      - uses: actions/upload-artifact@v5
+        with:
+          name: wheels-sdist
+          path: dist
+
+  tag-version:
+    # Runs before anything is published: versions on PyPI and crates.io
+    # cannot be reused. Bump the version in Cargo.toml, commit, then tag
+    # that commit.
     if: startsWith(github.ref, 'refs/tags/')
-    needs: [fmt, clippy, test, features, deny, fuzz]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
       - uses: dtolnay/rust-toolchain@stable
       - name: Tag matches the crate version
-        # Bump the version in Cargo.toml, commit, then tag that commit.
         run: |
           version=$(cargo metadata --no-deps --format-version 1 | python3 -I -c 'import json, sys; print(next(p["version"] for p in json.load(sys.stdin)["packages"] if p["name"] == "scopeio"))')
           if [ "$version" != "$GITHUB_REF_NAME" ]; then
             echo "::error::tag $GITHUB_REF_NAME does not match the version in Cargo.toml ($version)"
             exit 1
           fi
+
+  publish-pypi:
+    # Wheels and sdist, only for a version tag and only after every check
+    # passed. Uses PyPI Trusted Publishing instead of a token: the publisher
+    # registered on PyPI must name this repository, ci.yml and the
+    # environment `pypi`.
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: [tag-version, fmt, clippy, test, features, deny, fuzz, python, wheels, sdist]
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          pattern: wheels-*
+          merge-multiple: true
+          path: dist
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          # A re-run after a partial upload sends only the missing files.
+          skip-existing: true
+
+  publish:
+    # The crate of the same tag, after PyPI accepted the Python package (and
+    # so after every check). The token is the repository secret
+    # CRATES_IO_API_KEY.
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: [publish-pypi]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
       - run: cargo publish --locked
         env:
           CARGO_REGISTRY_TOKEN: ${{ secrets.CRATES_IO_API_KEY }}

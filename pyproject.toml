@@ -1,0 +1,50 @@
+# Copyright 2026 Joachim Danmayr.
+# Licensed under the PolyForm Noncommercial License 1.0.0.
+# See LICENSE and NOTICE; commercial licenses on request.
+#
+# Python package `scopeio`: the Rust reader as a compiled extension module
+# (crate bindings/python), built by maturin. It lives at the repository
+# root so the wheel can ship LICENSE, NOTICE and THIRD_PARTY_NOTICES.md.
+# Built and tested in CI by the python, wheels and sdist jobs of
+# .github/workflows/ci.yml. Local development:
+#   pip install maturin && maturin develop --release && pytest bindings/python/tests
+
+[build-system]
+requires = ["maturin>=1.9,<2"]
+build-backend = "maturin"
+
+[project]
+name = "scopeio"
+description = "Fast, low-footprint reader for microscopy and whole-slide images (OME-TIFF, OME-Zarr, CZI, ND2, LIF, VSI, SVS, NDPI, MRXS and more)"
+readme = "bindings/python/README.md"
+requires-python = ">=3.10"
+license = "PolyForm-Noncommercial-1.0.0"
+license-files = ["LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md"]
+authors = [{ name = "Joachim Danmayr" }]
+keywords = ["microscopy", "bioimage", "whole-slide", "ome-tiff", "ome-zarr", "czi", "nd2"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "Programming Language :: Rust",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: Implementation :: CPython",
+    "Topic :: Scientific/Engineering :: Image Processing",
+    "Topic :: Scientific/Engineering :: Bio-Informatics",
+    "Typing :: Typed",
+]
+dependencies = ["numpy>=1.21"]
+dynamic = ["version"]
+
+[project.optional-dependencies]
+test = ["pytest>=7"]
+
+[project.urls]
+Repository = "https://github.com/evanalyzer/scopeio"
+Documentation = "https://github.com/evanalyzer/scopeio/tree/main/bindings/python"
+Changelog = "https://github.com/evanalyzer/scopeio/blob/main/CHANGELOG.md"
+
+[tool.maturin]
+manifest-path = "bindings/python/Cargo.toml"
+python-source = "bindings/python/python"
+module-name = "scopeio._scopeio"
+features = ["pyo3/extension-module"]

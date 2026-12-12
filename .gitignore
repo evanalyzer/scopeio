@@ -13,3 +13,10 @@ promt.md
 /fuzz/corpus
 /fuzz/artifacts*
 /fuzz/logs
+# Python bindings: compiled module of `maturin develop`, build outputs
+/bindings/python/python/scopeio/*.so
+/bindings/python/python/scopeio/*.pyd
+/dist
+/target/wheels
+.venv/
+.pytest_cache/

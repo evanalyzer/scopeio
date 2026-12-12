@@ -1,6 +1,15 @@
+# The Python bindings (bindings/python) share the version: a release tag
+# publishes the crate and the Python wheels together.
+[workspace]
+members = ["bindings/python"]
+exclude = ["fuzz"]
+
+[workspace.package]
+version = "0.2.0"
+
 [package]
 name = "scopeio"
-version = "0.2.0"
+version.workspace = true
 edition = "2024"
 authors = ["Joachim Danmayr"]
 description = "Fast, low-footprint reader for microscopy and whole-slide image formats (TIFF/OME-TIFF, OME-Zarr, CZI, ND2, LIF, VSI, SVS, NDPI, MRXS and more)"

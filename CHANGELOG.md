@@ -4,8 +4,6 @@ All notable changes to scopeio. Earlier history (TIFF core, OME-Zarr,
 whole-slide, vendor and HCS formats up to Zeiss Xradia XRM) is in the git
 log.
 
-## Unreleased
-
 ## 0.2.0 - 2026-12-10
 
 ### Breaking changes
@@ -25,6 +23,36 @@ log.
 
 ### Added
 
+- Python bindings (`bindings/python`, package `scopeio` on PyPI):
+  - `open()`, `probe()`, `supported_formats()` and a `Reader` with
+    `read_region`, `read_tile` and `read_associated` returning NumPy
+    arrays: all layouts, colour orders, channel/sample selections and
+    dtype conversions of the Rust API, and an optional `out=` buffer.
+  - Every channel is read unless `channels` is given, like
+    `ChannelSelect::All`. `channels=` and `samples=` take Python or NumPy
+    ints, sequences or 1-D integer arrays; a negative or too large index
+    raises `ValueError` naming it, and a bool (Python or NumPy) raises
+    `TypeError`.
+  - `dtype=` takes a conversion name (`"native"`, `"normalized"`,
+    `"significant_bits"`, `"normalized_shifted"`) or a NumPy dtype:
+    float32 or the image's stored dtype.
+  - A read that would allocate more than `scopeio.MAX_DEFAULT_BYTES`
+    (2 GiB) raises `MemoryError` before allocating unless
+    `allow_large=True` is passed (`read_region()` defaults to the whole
+    level, tens of GB on a slide); reads into `out=` are not checked.
+    `MAX_DEFAULT_BYTES` is read-only.
+  - The `ImageReaderExt` shortcuts `read_plane`, `thumbnail` and
+    `level_for_resolution`, and `LevelMeta.from_level0` / `to_level0`.
+  - Read-only metadata classes with `to_dict()`, and a `ScopeioError`
+    exception hierarchy (with `MissingMetadataError`).
+  - Reads release the GIL, so threads sharing one reader decode in
+    parallel; the module also runs without the GIL on free-threaded
+    CPython. Readers can be pickled (not once closed).
+  - abi3 wheels (CPython 3.10+) for Linux x86_64/aarch64 (glibc and
+    musl), macOS x86_64/arm64 and Windows x64, plus free-threaded CPython
+    3.14t wheels for Linux x86_64/aarch64, macOS arm64 and Windows x64,
+    are built in CI and published to PyPI with each release tag. The crate
+    and the bindings share the version through `[workspace.package]`.
 - `ChannelSelect::All`: every channel of the series, each with all its
   samples (an RGB image gives 3 output channels, a 4-channel fluorescence
   image 4). Same decoding path and output as `Channels(0..size_c)`.
