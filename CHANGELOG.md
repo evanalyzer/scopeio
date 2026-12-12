@@ -4,7 +4,22 @@ All notable changes to scopeio. Earlier history (TIFF core, OME-Zarr,
 whole-slide, vendor and HCS formats up to Zeiss Xradia XRM) is in the git
 log.
 
-## Unreleased
+## 0.2.0 - 2026-12-10
+
+### Breaking changes
+
+- `ChannelSelect::default()` is now the new `ChannelSelect::All` (was
+  `Channel(0)`), so `RegionRequest::new` and `RegionRequest::default()`
+  read every channel of the series. For single-channel files nothing
+  changes; for multichannel files set `channels = ChannelSelect::Channel(0)`
+  to keep the old output.
+- `open`, `open_with` and `probe` take `impl AsRef<Path>`, so
+  `scopeio::open("image.ome.tif")` works. Calls that passed `&Path`,
+  `&PathBuf` or `PathBuf` compile unchanged; `open(s.as_ref())` no longer
+  infers its target type: drop the `.as_ref()`.
+- `OpenOptions::mmap` is removed. Memory mapping was never implemented and
+  setting it only made `open_with` fail with `UnsupportedVariant`; delete
+  the assignment. It will return as an option once it works.
 
 ### Added
 
@@ -38,26 +53,6 @@ log.
     3.14t wheels for Linux x86_64/aarch64, macOS arm64 and Windows x64,
     are built in CI and published to PyPI with each release tag. The crate
     and the bindings share the version through `[workspace.package]`.
-
-## 0.2.0 - 2026-12-10
-
-### Breaking changes
-
-- `ChannelSelect::default()` is now the new `ChannelSelect::All` (was
-  `Channel(0)`), so `RegionRequest::new` and `RegionRequest::default()`
-  read every channel of the series. For single-channel files nothing
-  changes; for multichannel files set `channels = ChannelSelect::Channel(0)`
-  to keep the old output.
-- `open`, `open_with` and `probe` take `impl AsRef<Path>`, so
-  `scopeio::open("image.ome.tif")` works. Calls that passed `&Path`,
-  `&PathBuf` or `PathBuf` compile unchanged; `open(s.as_ref())` no longer
-  infers its target type: drop the `.as_ref()`.
-- `OpenOptions::mmap` is removed. Memory mapping was never implemented and
-  setting it only made `open_with` fail with `UnsupportedVariant`; delete
-  the assignment. It will return as an option once it works.
-
-### Added
-
 - `ChannelSelect::All`: every channel of the series, each with all its
   samples (an RGB image gives 3 output channels, a 4-channel fluorescence
   image 4). Same decoding path and output as `Channels(0..size_c)`.
